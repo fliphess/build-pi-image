@@ -161,9 +161,6 @@ function builder::usage() {
      -c | --config         - Location of the config file to use
                              (Default: No config)
 
-     -n | --image-name     - The name of the image file to build
-                             (Default: pi-builder)
-
      -g | --git-hash       - The git hash of the image to build
                              (Default: retrieved from local repo)
 
