@@ -1,0 +1,8 @@
+dsmode: local
+instance-id: iid-raspberrypi-nocloud
+release: "TARGET_RELEASE"
+distribution: "TARGET_DIST_NAME"
+distribution-repo: "TARGET_DIST_REPO"
+architecture: "TARGET_ARCH"
+hostname: "TARGET_HOSTNAME"
+timezone: "TARGET_TIMEZONE"

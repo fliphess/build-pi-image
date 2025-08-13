@@ -1,0 +1,10 @@
+[connection]
+id=bridge-slave-usb0
+type=ethernet
+interface-name=usb0
+master=br0
+slave-type=bridge
+
+[ethernet]
+
+[bridge-port]

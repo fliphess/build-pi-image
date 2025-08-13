@@ -1,0 +1,35 @@
+
+#
+# User configuration
+#
+
+export TARGET_USER_NAME=pi
+export TARGET_USER_PASS=raspberry
+export TARGET_USER_SSH_PUBKEY="ssh-ed25519 ABCD1234"
+
+
+#
+# Release metadata
+#
+
+export TARGET_ARCH=arm64
+export TARGET_RELEASE=bookworm
+export TARGET_DIST_NAME=custom
+export TARGET_DIST_REPO=https://github.com/fliphess/build-pi-image
+export TARGET_HOSTNAME=raspberrypi
+export TARGET_TIMEZONE=Europe/Amsterdam
+export TARGET_IMAGE_FILENAME="debian-raspberry64"
+
+export APT_PROXY="http://proxy.example.com:3142/"
+
+#
+# WIFI Settings
+#
+export WPA_PASSWORD="JeMoederVindVanNiet!"
+export WPA_SSID="guest"
+export WPA_COUNTRY=NL
+
+#
+# Which modules to excute
+#
+export TARGET_MODULES="*"

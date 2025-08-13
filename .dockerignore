@@ -1,5 +1,6 @@
-output/
-work/
-deploy/
-apt-cacher-ng/
-.git/objects/*
+## Ignore everything
+**
+
+## Allow these directories
+!docker
+!builder
