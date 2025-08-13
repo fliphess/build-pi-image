@@ -22,7 +22,6 @@ curl
 debconf-utils
 direnv
 dnsmasq
-dosfstools
 dphys-swapfile
 ed
 ethtool
@@ -75,7 +74,8 @@ pciutils
 pi-bluetooth
 pigz
 pkg-config
-policykit-1
+polkitd
+pkexec
 pre-commit
 procps
 progress

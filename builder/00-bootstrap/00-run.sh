@@ -94,6 +94,9 @@ elif [ "$ARCH" = "arm64" ]; then
 	dpkg --add-architecture armhf
 fi
 
-apt-get update
+apt modernize-sources
+rm /etc/apt/sources.list.d/*.bak
+
+apt-get -y update --audit
 apt-get dist-upgrade -y
 EOF

@@ -274,12 +274,12 @@ function builder::main() {
     # Set some metadata variables
     #
     export TARGET_ARCH="${TARGET_ARCH:-arm64}"
-    export TARGET_RELEASE=${TARGET_RELEASE:-bookworm}
+    export TARGET_RELEASE=${TARGET_RELEASE:-trixie}
     export TARGET_TIMEZONE="${TARGET_TIMEZONE:-Europe/London}"
     export TARGET_HOSTNAME=${TARGET_HOSTNAME:-raspberrypi}
     export TARGET_USER_NAME=${TARGET_USER_NAME:-pi}
 
-    export TARGET_IMAGE_TIMESTAMP="${TARGET_IMAGE_TIMESTAMP:-"$(date +%Y-%m-%d-%H:%M:%s)"}"
+    export TARGET_IMAGE_TIMESTAMP="${TARGET_IMAGE_TIMESTAMP:-"$(date +%Y-%m-%d-%H%M%S)"}"
     export TARGET_IMAGE_FILENAME="${TARGET_IMAGE_TIMESTAMP}-${TARGET_IMAGE_FILENAME:-"raspios-${TARGET_RELEASE}-${TARGET_ARCH}"}"
 
     export TARGET_DIST_REPO=${TARGET_DIST_REPO:-https://github.com/flapperdeflipper/build-pi-image}

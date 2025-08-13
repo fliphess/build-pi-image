@@ -16,6 +16,9 @@ Remove and add in cloud-init:
 - Test usb gadget on a real pi
 - Find out why usb gadget is crashing
 
+- Test building trixy
+
+- combine files in a rootfs dir like https://github.com/MichaIng/DietPi/tree/master
 
 
 ################################################################################
@@ -64,7 +67,6 @@ Remove and add in cloud-init:
 # Longterm                                                                     #
 ################################################################################
 
-- Test building trixy
 
 - Setup secure boot: https://github.com/raspberrypi/rpi-sb-provisioner
 - Setup packer for this repo: https://github.com/jsiebens/rpi-cloud-init
@@ -76,14 +78,6 @@ https://gist.github.com/jtpaasch/cb7da88c890a002ab3ae464ca98c7445
 https://github.com/revalew/raspberry-pi-usb-gadget
 https://github.com/JonTheNiceGuy/rpirouter
 https://github.com/RPi-Distro/pi-gen/issues/810
-
-## Trixy
-https://forums.raspberrypi.com/viewtopic.php?t=385196
-https://forums.raspberrypi.com/viewtopic.php?t=375152
-https://forums.raspberrypi.com/viewtopic.php?t=373874
-https://gist.github.com/jauderho/5f73f16cac28669e56608be14c41006c
-https://gist.github.com/jauderho/6b7d42030e264a135450ecc0ba521bd8
-https://gist.github.com/jauderho/5f73f16cac28669e56608be14c41006c
 
 
 https://github.com/gitbls/sdm/tree/master

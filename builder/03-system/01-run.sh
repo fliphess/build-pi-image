@@ -77,4 +77,6 @@ builder::on_chroot /build/rootfs <<EOF
 systemctl disable hwclock.sh
 systemctl disable nfs-common
 systemctl disable rpcbind
+
+systemctl mask tmp.mount
 EOF

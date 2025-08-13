@@ -13,7 +13,7 @@ export TARGET_USER_SSH_PUBKEY="ssh-ed25519 ABCD1234"
 #
 
 export TARGET_ARCH=arm64
-export TARGET_RELEASE=bookworm
+export TARGET_RELEASE=trixie
 export TARGET_DIST_NAME=custom
 export TARGET_DIST_REPO=https://github.com/fliphess/build-pi-image
 export TARGET_HOSTNAME=raspberrypi

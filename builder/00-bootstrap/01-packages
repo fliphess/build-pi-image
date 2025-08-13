@@ -1,6 +1,8 @@
 apparmor
 apparmor-utils
 busybox
+dosfstools
+e2fsprogs
 firmware-atheros
 firmware-brcm80211
 firmware-libertas

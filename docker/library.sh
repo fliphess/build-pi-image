@@ -96,7 +96,7 @@ function docker::build() {
     shift
 
     chronic docker build \
-        --build-arg BASE_IMAGE="${baseimage:-debian:bookworm}" \
+        --build-arg BASE_IMAGE="${baseimage:-debian:trixie}" \
         --tag pi-builder \
         --file "./docker/Dockerfile" .
 }
@@ -676,6 +676,7 @@ function qemu::runner() {
     )
 
     local drive="id=card0,if=none,format=qcow2,index=0,file=${image_file}.qcow"
+    local netdev="user,id=net0,hostfwd=tcp::2222-:22,net=192.168.76.0/24,dhcpstart=192.168.76.9"
 
     local -a command_line=(
         -machine raspi4b
@@ -685,15 +686,14 @@ function qemu::runner() {
         -dtb "${workdir}/${TARGET_QEMU_DRIVER}"
         -kernel "${workdir}/${TARGET_QEMU_KERNEL}"
         -initrd "${workdir}/${TARGET_QEMU_INITRD}"
-        -drive "${drive}"
         -append "${cmdline_append[*]}"
+        -drive "${drive}"
+        -netdev "${netdev}"
         -device "sd-card,drive=card0"
         -device "usb-net,netdev=net0"
-        -netdev "user,id=net0,hostfwd=tcp::2222-:22,net=192.168.76.0/24,dhcpstart=192.168.76.9"
         -serial mon:stdio
         -serial pty
         -usb -device usb-mouse -device usb-kbd
-        -vga std
     )
 
     qemu-system-aarch64 "${command_line[@]}"
