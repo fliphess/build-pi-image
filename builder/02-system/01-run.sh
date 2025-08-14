@@ -8,6 +8,7 @@ fi
 
 # shellcheck source=/dev/null
 source library.sh || exit 1
+
 # shellcheck source=/dev/null
 source /config || exit 1
 
@@ -52,8 +53,19 @@ fi
 #
 if [[ "${*}" =~ --qemu ]]; then
     log::debug "Setup udev for qemu"
+
     install -m 644 files/90-qemu.rules /build/rootfs/etc/udev/rules.d/
 fi
+
+#
+# Lock root account
+#
+
+log::debug "Lock the root account and make passwordless"
+
+builder::on_chroot /build/rootfs <<EOF
+usermod --pass='*' root
+EOF
 
 #
 # Configure storage settings for journald (lower writes)

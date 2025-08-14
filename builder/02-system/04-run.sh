@@ -8,26 +8,9 @@ fi
 
 # shellcheck source=/dev/null
 source library.sh || exit 1
+
 # shellcheck source=/dev/null
 source /config || exit 1
-
-#
-# Placeholder variables
-#
-declare TARGET_USER_NAME="${TARGET_USER_NAME:-}"
-declare TARGET_HOSTNAME="${TARGET_HOSTeNAME:-raspberry-pi}"
-declare WPA_COUNTRY="${WPA_COUNTRY:-}"
-
-#
-# Set WIFI Country configuration
-#
-log::debug "Set wifi Country configuration"
-
-if [[ -n "${WPA_COUNTRY}" ]]; then
-    builder::on_chroot /build/rootfs <<-EOF
-SUDO_USER="${TARGET_USER_NAME}" raspi-config nonint do_wifi_country "${WPA_COUNTRY}"
-EOF
-fi
 
 #
 # Unblock rfkill, don't wait for network
@@ -92,15 +75,15 @@ install -m 644 files/resolv.conf /build/rootfs/etc/
 # Set hostname
 #
 log::debug "Set the hostname for the pi"
-echo "${TARGET_HOSTNAME}" >/build/rootfs/etc/hostname
-echo "127.0.1.1     ${TARGET_HOSTNAME}" >>/build/rootfs/etc/hosts
+echo "${TARGET_HOSTNAME:-raspberry-pi}" >/build/rootfs/etc/hostname
+echo "127.0.1.1     ${TARGET_HOSTNAME:-raspberry-pi}" >>/build/rootfs/etc/hosts
 
 #
 # Enable predictable network interface names
 #
 log::debug "Enable predictable network interface names and network manager"
 builder::on_chroot /build/rootfs <<EOF
-SUDO_USER="${TARGET_USER_NAME}" raspi-config nonint do_net_names 1
+raspi-config nonint do_net_names 1
 EOF
 
 #
