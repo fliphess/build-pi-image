@@ -32,14 +32,6 @@ export TARGET_GIT_HASH
 # Default: raspberrypi
 export TARGET_HOSTNAME
 
-# Set the filename of the image that is outputted in the deploy dir
-# Default: raspios-<release>-<arch>
-export TARGET_IMAGE_NAME
-
-# Override the timestamp for the image
-# Default: Get timestamp at the start of the build
-export TARGET_IMAGE_TIMESTAMP
-
 # Configure which modules to run for the build.
 # Be careful: This is an advanced setting, as not all modules are equal and some
 # cannot be disabled at all without severly breaking the image build.

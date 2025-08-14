@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
+# shellcheck disable=SC2155
+#
 # The final stage in the image builder routine:
 # - Cleanup and finalize the image.
 # - Remove all the leftover files.
 # - Generate metadata files
 # - Compress the image
-
 set -e -u -o pipefail
 
 # Enable debug mode when given
@@ -14,44 +15,51 @@ fi
 
 # shellcheck source=/dev/null
 source library.sh || exit 1
+
 # shellcheck source=/dev/null
 source /config || exit 1
+
+# Get a timestamp for the image output
+declare timestamp="$(date +%Y-%m-%d-%H%M%S)"
+
+# Set the destination image file
+declare image_file=/build/image.img
+
+# Set the output files
+if [[ "${*}" =~ --qemu ]]; then
+    log::debug "QEMU is enabled, appending -qemu to image filename"
+
+    declare deploy_name="debian-raspberry-pi-${TARGET_RELEASE}-${TARGET_ARCH}-pi-builder-${timestamp}-qemu.img.gz"
+else
+    declare deploy_name="debian-raspberry-pi-${TARGET_RELEASE}-${TARGET_ARCH}-pi-builder-${timestamp}.img.gz"
+fi
+
+# Set more output artifacts
+declare deploy_image_file="/deploy/${deploy_name}"
+declare deploy_image_info="/deploy/${deploy_name/.gz/.info}"
+declare deploy_image_sbom="/deploy/${deploy_name/.gz/.sbom.xz}"
+declare deploy_image_bmap="/deploy/${deploy_name/.gz/.bmap}"
 
 #
 # Placeholders for global variables
 #
+declare TARGET_ARCH="${TARGET_ARCH:-}"
+declare TARGET_RELEASE="${TARGET_RELEASE:-}"
 declare TARGET_USER_NAME="${TARGET_USER_NAME:-}"
-declare TARGET_IMAGE_TIMESTAMP="${TARGET_IMAGE_TIMESTAMP:-}"
-declare TARGET_IMAGE_NAME="${TARGET_IMAGE_NAME:-}"
 
 #
-# Set location to image file
+# Re-enable initramfs updates
 #
-
-if [[ "${*}" =~ --qemu ]]; then
-    TARGET_IMAGE_NAME="${TARGET_IMAGE_NAME}-qemu"
-    log::info "QEMU is enabled, using filename: ${TARGET_IMAGE_NAME}"
-fi
-
-declare TARGET_IMAGE_FILE="/build/${TARGET_IMAGE_NAME}.img"
-declare TARGET_ARCHIVE_FILE="/deploy/${TARGET_IMAGE_NAME}.img.gz"
-
-#
-# Configure output artifacts
-#
-#
-
-declare TARGET_IMAGE_INFO_FILE="/build/${TARGET_IMAGE_NAME}.info"
-declare TARGET_IMAGE_SBOM_FILE="/build/${TARGET_IMAGE_NAME}.sbom"
-declare TARGET_IMAGE_BMAP_FILE="/build/${TARGET_IMAGE_NAME}.bmap"
-
 if [[ -f /build/image/etc/initramfs-tools/update-initramfs.conf ]]; then
     sed -i 's/^update_initramfs=.*/update_initramfs=yes/' /build/image/etc/initramfs-tools/update-initramfs.conf
     sed -i 's/^MODULES=.*/MODULES=most/' /build/image/etc/initramfs-tools/initramfs.conf
     sed -i 's/^BUSYBOX=.*/BUSYBOX=y/' /build/image/etc/initramfs-tools/initramfs.conf
 fi
 
-log::debug "Updating initramfs, stopping services"
+#
+# Rebuild initramfs
+#
+log::debug "Updating initramfs"
 
 builder::on_chroot /build/image <<EOF
 update-initramfs -k all -c
@@ -77,34 +85,45 @@ if [[ ! "${*}" =~ --qemu ]]; then
     fi
 fi
 
-rm -f /build/image/etc/network/interfaces.dpkg-old
-rm -f /build/image/etc/apt/sources.list~
-rm -f /build/image/etc/apt/trusted.gpg~
-rm -f /build/image/etc/passwd-
-rm -f /build/image/etc/group-
-rm -f /build/image/etc/shadow-
-rm -f /build/image/etc/gshadow-
-rm -f /build/image/etc/subuid-
-rm -f /build/image/etc/subgid-
-rm -f /build/image/var/cache/debconf/*-old
-rm -f /build/image/var/lib/dpkg/*-old
-rm -f /build/image/usr/share/icons/*/icon-theme.cache
-rm -f /build/image/var/lib/dbus/machine-id
-rm -f /build/image/root/.vnc/private.key
-rm -f /build/image/etc/vnc/updateid
+#
+# Remove leftover files
+#
+declare -a remove_files_and_directories=(
+    /etc/network/interfaces.dpkg-old
+    /etc/apt/sources.list~
+    /etc/apt/trusted.gpg~
+    /etc/passwd-
+    /etc/group-
+    /etc/shadow-
+    /etc/gshadow-
+    /etc/subuid-
+    /etc/subgid-
+    /var/cache/debconf/*-old
+    /var/lib/dpkg/*-old
+    /usr/share/icons/*/icon-theme.cache
+    /var/lib/dbus/machine-id
+    /root/.vnc/private.key
+    /etc/vnc/updateid
+)
+
+for filename in "${remove_files_and_directories[@]}"; do
+    rm -rf "/build/image/${filename}"
+done
 
 true >/build/image/etc/machine-id
-
 ln -nsf /proc/mounts /build/image/etc/mtab
 
 find /build/image/var/log/ -type f -exec cp /dev/null {} \;
 
+#
+# Create /etc/rpi-issue
+#
 log::debug "Generating /etc/rpi-issue"
 
 builder::update_issue /build/image
 install -m 644 /build/image/etc/rpi-issue /build/image/boot/firmware/issue.txt
 
-cp /build/image/etc/rpi-issue "${TARGET_IMAGE_INFO_FILE}"
+cp /build/image/etc/rpi-issue /build/image.info
 
 {
     if [[ -f /build/image/usr/share/doc/raspberrypi-kernel/changelog.Debian.gz ]]; then
@@ -118,7 +137,7 @@ cp /build/image/etc/rpi-issue "${TARGET_IMAGE_INFO_FILE}"
         kernel="$(curl -s -L "https://github.com/raspberrypi/firmware/raw/${firmware}/extra/git_hash")"
         uname="$(curl -s -L "https://github.com/raspberrypi/firmware/raw/${firmware}/extra/uname_string7")"
 
-        printf "\nFirmware: https://github.com/raspberrypi/firmware/tree/%s\n" "${firmware}"
+        printf "\n\nFirmware: https://github.com/raspberrypi/firmware/tree/%s\n" "${firmware}"
         printf "Kernel: https://github.com/raspberrypi/linux/tree/%s\n" "${kernel}"
         printf "Uname string: %s\n" "${uname}"
     fi
@@ -126,16 +145,16 @@ cp /build/image/etc/rpi-issue "${TARGET_IMAGE_INFO_FILE}"
     printf "\nPackages:\n"
     dpkg -l --root /build/image
 
-} >>"${TARGET_IMAGE_INFO_FILE}"
+} >>/build/image.info
 
 if hash syft 2>/dev/null; then
     log::debug "Generating SBOM file"
 
     syft scan dir:"/build/image" \
         --base-path="/build/image" \
-        --source-name="${TARGET_IMAGE_NAME}" \
-        --source-version="${TARGET_IMAGE_TIMESTAMP}" \
-        -o spdx-json="${TARGET_IMAGE_SBOM_FILE}"
+        --source-name="${image_file}" \
+        --source-version="${timestamp}" \
+        -o spdx-json=/build/image.sbom
 fi
 
 ROOT_DEV="$(awk "\$2 == \"/build/image\" {print \$1}" /etc/mtab)"
@@ -147,20 +166,13 @@ log::debug "Making root filesystem sparse"
 zerofree "${ROOT_DEV}"
 
 log::debug "Unmounting image file"
-builder::unmount_image "${TARGET_IMAGE_FILE}"
+builder::unmount_image "${image_file}"
 
 if hash bmaptool 2>/dev/null; then
     log::debug "Creating BMAP file"
 
-    bmaptool create -o "${TARGET_IMAGE_BMAP_FILE}" "${TARGET_IMAGE_FILE}"
+    bmaptool create -o /build/image.bmap "${image_file}"
 fi
-
-#
-# Cleanup deploy dir
-#
-
-log::debug "Removing existing files with conflicting filenames"
-mkdir -p /deploy
 
 #
 # Compress the image file
@@ -170,42 +182,40 @@ log::debug "Compressing image file"
 
 pigz \
     --force -6 \
-    "${TARGET_IMAGE_FILE}" \
+    "${image_file}" \
     --stdout \
-    >"${TARGET_ARCHIVE_FILE}"
+    >"${deploy_image_file}"
 
-if [[ -f "${TARGET_ARCHIVE_FILE}" ]]; then
-    log::info "IMAGE file is: deploy/$(basename "${TARGET_ARCHIVE_FILE}")"
-fi
+log::info "IMAGE file is: ${deploy_image_file}"
 
 #
 #  Copy SBOM in place
 #
 
-if [[ -f "${TARGET_IMAGE_SBOM_FILE}" ]]; then
-    xz -c "${TARGET_IMAGE_SBOM_FILE}" >"/deploy/$(basename "${TARGET_IMAGE_SBOM_FILE}").xz"
+if [[ -f /build/image.sbom ]]; then
+    xz -c /build/image.sbom >"${deploy_image_sbom}"
 
-    log::info "SBOM file is: deploy/$(basename "${TARGET_IMAGE_SBOM_FILE}").xz"
+    log::info "SBOM file is: ${deploy_image_sbom}"
 fi
 
 #
 # Copy BMAP file in place
 #
 
-if [[ -f "${TARGET_IMAGE_BMAP_FILE}" ]]; then
-    cp "${TARGET_IMAGE_BMAP_FILE}" /deploy/
+if [[ -f /build/image.bmap ]]; then
+    cp /build/image.bmap "${deploy_image_bmap}"
 
-    log::info "BMAP file is: deploy/$(basename "${TARGET_IMAGE_BMAP_FILE}")"
+    log::info "BMAP file is: ${deploy_image_bmap}"
 fi
 
 #
 # Copy info file in place
 #
 
-if [[ -f "${TARGET_IMAGE_INFO_FILE}" ]]; then
-    cp "${TARGET_IMAGE_INFO_FILE}" /deploy/
+if [[ -f /build/image.info ]]; then
+    cp /build/image.info "${deploy_image_info}"
 
-    log::info "INFO file is: deploy/$(basename "${TARGET_IMAGE_INFO_FILE}")"
+    log::info "INFO file is: ${deploy_image_info}"
 fi
 
 log::info "All done!"

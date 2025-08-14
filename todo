@@ -16,7 +16,7 @@ Remove and add in cloud-init:
 - Test usb gadget on a real pi
 - Find out why usb gadget is crashing
 
-- Test building trixy
+- Fix boot loop after upgrade to trixie
 
 - combine files in a rootfs dir like https://github.com/MichaIng/DietPi/tree/master
 

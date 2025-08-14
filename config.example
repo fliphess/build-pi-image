@@ -22,7 +22,6 @@ export TARGET_DIST_NAME=custom
 export TARGET_DIST_REPO=https://github.com/fliphess/build-pi-image
 export TARGET_HOSTNAME=raspberrypi
 export TARGET_TIMEZONE=Europe/Amsterdam
-export TARGET_IMAGE_NAME="debian-raspberry64"
 
 export APT_PROXY="http://proxy.example.com:3142/"
 

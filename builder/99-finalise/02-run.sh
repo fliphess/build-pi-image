@@ -12,29 +12,19 @@ fi
 
 # shellcheck source=/dev/null
 source library.sh || exit 1
+
 # shellcheck source=/dev/null
 source /config || exit 1
 
-#
-# Placeholder variables
-#
-declare TARGET_IMAGE_NAME="${TARGET_IMAGE_NAME:-}"
-
-if [[ "${*}" =~ --qemu ]]; then
-    TARGET_IMAGE_NAME="${TARGET_IMAGE_NAME}-qemu"
-    log::info "QEMU is enabled, using filename: ${TARGET_IMAGE_NAME}"
-fi
-
-#
-# Set location to image file
-#
-declare TARGET_IMAGE_FILE="/build/${TARGET_IMAGE_NAME}.img"
+# Set the destination image file
+declare image_file=/build/image.img
 
 #
 # Retrieve image id from image file
 #
-IMGID="$(dd if="${TARGET_IMAGE_FILE}" skip=440 bs=1 count=4 2>/dev/null | xxd -e | cut -f 2 -d' ')"
+IMGID="$(dd if="${image_file}" skip=440 bs=1 count=4 2>/dev/null | xxd -e | cut -f 2 -d' ')"
 
+# Set partition UIID
 BOOT_PARTUUID="${IMGID}-01"
 ROOT_PARTUUID="${IMGID}-02"
 

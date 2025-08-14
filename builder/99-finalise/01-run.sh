@@ -8,21 +8,12 @@ fi
 
 # shellcheck source=/dev/null
 source library.sh || exit 1
+
 # shellcheck source=/dev/null
 source /config || exit 1
 
-
-#
-# Placeholder variables
-#
-declare TARGET_IMAGE_NAME="${TARGET_IMAGE_NAME:-}"
-
-if [[ "${*}" =~ --qemu ]]; then
-    TARGET_IMAGE_NAME="${TARGET_IMAGE_NAME}-qemu"
-    log::info "QEMU is enabled, using filename: ${TARGET_IMAGE_NAME}"
-fi
-
-declare TARGET_IMAGE_FILE="/build/${TARGET_IMAGE_NAME}.img"
+# Set the destination image
+declare image_file=/build/image.img
 
 #
 # Create the image rootfs mount
@@ -33,7 +24,7 @@ mkdir -p /build/image
 #
 # If mounted: Unmount the leftover image file
 #
-builder::unmount_image "${TARGET_IMAGE_FILE}"
+builder::unmount_image "${image_file}"
 
 #
 # Calculate sizes for root FS
@@ -67,15 +58,15 @@ ROOT_PART_START=$((BOOT_PART_START + BOOT_PART_SIZE))
 ROOT_PART_SIZE=$(((ROOT_SIZE + ROOT_MARGIN + ALIGN - 1) / ALIGN * ALIGN))
 TARGET_IMAGE_SIZE=$((BOOT_PART_START + BOOT_PART_SIZE + ROOT_PART_SIZE))
 
-truncate -s "${TARGET_IMAGE_SIZE}" "${TARGET_IMAGE_FILE}"
-parted --script "${TARGET_IMAGE_FILE}" mklabel msdos
-parted --script "${TARGET_IMAGE_FILE}" unit B mkpart primary fat32 "${BOOT_PART_START}" "$((BOOT_PART_START + BOOT_PART_SIZE - 1))"
-parted --script "${TARGET_IMAGE_FILE}" unit B mkpart primary ext4 "${ROOT_PART_START}" "$((ROOT_PART_START + ROOT_PART_SIZE - 1))"
+truncate -s "${TARGET_IMAGE_SIZE}" "${image_file}"
+parted --script "${image_file}" mklabel msdos
+parted --script "${image_file}" unit B mkpart primary fat32 "${BOOT_PART_START}" "$((BOOT_PART_START + BOOT_PART_SIZE - 1))"
+parted --script "${image_file}" unit B mkpart primary ext4 "${ROOT_PART_START}" "$((ROOT_PART_START + ROOT_PART_SIZE - 1))"
 
 echo "Creating loop device..."
 cnt=0
 
-until builder::ensure_next_loopdev && LOOP_DEV="$(losetup --show --find --partscan "${TARGET_IMAGE_FILE}")"; do
+until builder::ensure_next_loopdev && LOOP_DEV="$(losetup --show --find --partscan "${image_file}")"; do
     if [[ "${cnt}" -lt 5 ]]; then
         cnt="$((cnt + 1))"
         echo "Error in losetup.  Retrying..."

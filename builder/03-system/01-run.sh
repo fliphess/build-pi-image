@@ -41,7 +41,8 @@ systemctl enable zramswap
 EOF
 else
     builder::on_chroot /build/rootfs <<EOF
-apt-get install -y
+systemctl disable zramswap
+systemctl mask zramswap
 EOF
 
 fi

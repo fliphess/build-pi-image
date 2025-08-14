@@ -8,14 +8,9 @@ fi
 
 # shellcheck source=/dev/null
 source library.sh || exit 1
+
 # shellcheck source=/dev/null
 source /config || exit 1
-
-#
-# Placeholder variables
-#
-declare TARGET_USER_NAME="${TARGET_USER_NAME:-}"
-declare TARGET_USER_SSH_PUBKEY="${TARGET_USER_SSH_PUBKEY:-}"
 
 #
 # Don't enable usb-gadget when on QEMU
@@ -37,15 +32,13 @@ install -m 644 files/usb-gadget.service /build/rootfs/lib/systemd/system/usb-gad
 # Configure network manager
 #
 log::debug "Configure network manager for usb gadget"
+declare nmdir=/build/rootfs/etc/NetworkManager/system-connections
 
-install -m 600 files/nm/bridge-slave-usb1.nmconnection \
-    /build/rootfs/etc/NetworkManager/system-connections/bridge-slave-usb1.nmconnection
+install -m 600 files/nm/bridge-slave-usb1.nmconnection "${nmdir}/bridge-slave-usb1.nmconnection"
 
-install -m 600 files/nm/bridge-slave-usb0.nmconnection \
-    /build/rootfs/etc/NetworkManager/system-connections/bridge-slave-usb0.nmconnection
+install -m 600 files/nm/bridge-slave-usb0.nmconnection "${nmdir}/bridge-slave-usb0.nmconnection"
 
-install -m 600 files/nm/bridge-br0.nmconnection \
-    /build/rootfs/etc/NetworkManager/system-connections/bridge-br0.nmconnection
+install -m 600 files/nm/bridge-br0.nmconnection "${nmdir}/bridge-br0.nmconnection"
 
 #
 # Configure dnsmasq

@@ -6,6 +6,8 @@ set -e -u -o pipefail
 # Placeholder variables                                                        #
 ################################################################################
 
+export APT_PROXY="${APT_PROXY:-}"
+
 export TARGET_QEMU_KERNEL=kernel8.img
 export TARGET_QEMU_DRIVER=bcm2711-rpi-4-b.dtb
 export TARGET_QEMU_INITRD=initramfs8
@@ -13,12 +15,8 @@ export TARGET_QEMU_INITRD=initramfs8
 export TARGET_DIST_NAME="${TARGET_DIST_NAME:-}"
 export TARGET_DIST_REPO="${TARGET_DIST_REPO:-}"
 export TARGET_RELEASE="${TARGET_RELEASE:-}"
-
-export APT_PROXY="${APT_PROXY:-}"
 export TARGET_MODULES="${TARGET_MODULES:-}"
-
 export TARGET_GIT_HASH="${TARGET_GIT_HASH:-}"
-export QUILT_PATCHES="${QUILT_PATCHES:-}"
 
 ################################################################################
 # Logger functions                                                             #
@@ -335,10 +333,11 @@ function builder::update_issue() {
     shift
 
     local -a banner=(
-        "BUILD_TIME=${TARGET_IMAGE_TIMESTAMP}\n"
+        "BUILD_TIME=$(date)\n"
+        "BUILD_NOTE=Generated using pi-builder\n"
+        "BUILD_ARCH=${TARGET_ARCH}\n"
         "BUILD_RELEASE=${TARGET_RELEASE}\n"
         "BUILD_REPO=${TARGET_DIST_REPO}\n"
-        "BUILD_NOTE=Generated using pi-builder\n"
         "DIST_NAME=${TARGET_DIST_NAME}\n"
         "GIT_HASH=${TARGET_GIT_HASH}\n"
     )
@@ -653,44 +652,46 @@ function qemu::runner() {
         "rw"
         "earlyprintk"
         "loglevel=7"
-        "systemd.log_level=debug"
-        "dwc_otg.lpm_enable=0"
-        "console=ttyAMA1,115200"
         "console=tty1"
-        "coherent_pool=1M"
-        "fsck.repair=yes"
-        "net.ifnames=0"
-        "root=/dev/mmcblk1p2"
+        "console=ttyAMA1,115200"
+        "root=/dev/mmcblk0p2"
         "rootfstype=ext4"
-        "elevator=deadline"
         "fsck.repair=yes"
-        "init=/bin/bash"
-        "modules-load=dwc2"
         "rootwait"
-        "rootdelay=1"
+        #"modules-load=dwc2,g_ether"
+        #"cgroup_memory=1"
+        #"cgroup_enable=memory"
+        #"apparmor=1"
+        #"security=apparmor"
     )
 
-    local drive="id=card0,if=none,format=qcow2,index=0,file=${image_file}.qcow"
-    local netdev="user,id=net0,hostfwd=tcp::2222-:22,net=192.168.76.0/24,dhcpstart=192.168.76.9"
-
     local -a command_line=(
+        -d "unimp,guest_errors"
+        -D /tmp/debug.log
         -machine raspi4b
         -cpu cortex-a72
+        -dtb "${workdir}/${TARGET_QEMU_DRIVER}"
         -m 2G
         -smp 4
-        -dtb "${workdir}/${TARGET_QEMU_DRIVER}"
         -kernel "${workdir}/${TARGET_QEMU_KERNEL}"
         -initrd "${workdir}/${TARGET_QEMU_INITRD}"
         -append "${cmdline_append[*]}"
-        -drive "${drive}"
-        -netdev "${netdev}"
+        -drive "id=card0,if=none,format=qcow2,index=0,file=${image_file}.qcow"
+
+        -device "usb-net,netdev=net0,mac=02:ca:fe:f0:0d:01" \
+        -netdev "user,id=net0,hostfwd=tcp::2222-:22" \
+        -chardev "pty,id=char0,logfile=/tmp/qemu-serial.log,signal=off"
+
+        -device "sd-card,drive=card0"
+
         -usb
         -device usb-kbd
-        -device "sd-card,drive=card0"
-        -device "usb-net,netdev=net0"
+        -device usb-mouse
+
+        -serial chardev:char0
         -serial mon:stdio
-        -echr 8
         -serial pty
+        -echr 8
     )
 
     qemu-system-aarch64 "${command_line[@]}"
