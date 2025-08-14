@@ -15,14 +15,14 @@ source /config || exit 1
 #
 # Placeholder variables
 #
-declare TARGET_IMAGE_FILENAME="${TARGET_IMAGE_FILENAME:-}"
+declare TARGET_IMAGE_NAME="${TARGET_IMAGE_NAME:-}"
 
 if [[ "${*}" =~ --qemu ]]; then
-    TARGET_IMAGE_FILENAME="${TARGET_IMAGE_FILENAME}-qemu"
-    log::info "QEMU is enabled, using filename: ${TARGET_IMAGE_FILENAME}"
+    TARGET_IMAGE_NAME="${TARGET_IMAGE_NAME}-qemu"
+    log::info "QEMU is enabled, using filename: ${TARGET_IMAGE_NAME}"
 fi
 
-declare TARGET_IMAGE_FILE="/build/${TARGET_IMAGE_FILENAME}.img"
+declare TARGET_IMAGE_FILE="/build/${TARGET_IMAGE_NAME}.img"
 
 #
 # Create the image rootfs mount

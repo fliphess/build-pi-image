@@ -22,28 +22,28 @@ source /config || exit 1
 #
 declare TARGET_USER_NAME="${TARGET_USER_NAME:-}"
 declare TARGET_IMAGE_TIMESTAMP="${TARGET_IMAGE_TIMESTAMP:-}"
-declare TARGET_IMAGE_FILENAME="${TARGET_IMAGE_FILENAME:-}"
+declare TARGET_IMAGE_NAME="${TARGET_IMAGE_NAME:-}"
 
 #
 # Set location to image file
 #
 
 if [[ "${*}" =~ --qemu ]]; then
-    TARGET_IMAGE_FILENAME="${TARGET_IMAGE_FILENAME}-qemu"
-    log::info "QEMU is enabled, using filename: ${TARGET_IMAGE_FILENAME}"
+    TARGET_IMAGE_NAME="${TARGET_IMAGE_NAME}-qemu"
+    log::info "QEMU is enabled, using filename: ${TARGET_IMAGE_NAME}"
 fi
 
-declare TARGET_IMAGE_FILE="/build/${TARGET_IMAGE_FILENAME}.img"
-declare TARGET_ARCHIVE_FILE="/deploy/${TARGET_IMAGE_FILENAME}.img.gz"
+declare TARGET_IMAGE_FILE="/build/${TARGET_IMAGE_NAME}.img"
+declare TARGET_ARCHIVE_FILE="/deploy/${TARGET_IMAGE_NAME}.img.gz"
 
 #
 # Configure output artifacts
 #
 #
 
-declare TARGET_IMAGE_INFO_FILE="/build/${TARGET_IMAGE_FILENAME}.info"
-declare TARGET_IMAGE_SBOM_FILE="/build/${TARGET_IMAGE_FILENAME}.sbom"
-declare TARGET_IMAGE_BMAP_FILE="/build/${TARGET_IMAGE_FILENAME}.bmap"
+declare TARGET_IMAGE_INFO_FILE="/build/${TARGET_IMAGE_NAME}.info"
+declare TARGET_IMAGE_SBOM_FILE="/build/${TARGET_IMAGE_NAME}.sbom"
+declare TARGET_IMAGE_BMAP_FILE="/build/${TARGET_IMAGE_NAME}.bmap"
 
 if [[ -f /build/image/etc/initramfs-tools/update-initramfs.conf ]]; then
     sed -i 's/^update_initramfs=.*/update_initramfs=yes/' /build/image/etc/initramfs-tools/update-initramfs.conf
@@ -133,7 +133,7 @@ if hash syft 2>/dev/null; then
 
     syft scan dir:"/build/image" \
         --base-path="/build/image" \
-        --source-name="${TARGET_IMAGE_FILENAME}" \
+        --source-name="${TARGET_IMAGE_NAME}" \
         --source-version="${TARGET_IMAGE_TIMESTAMP}" \
         -o spdx-json="${TARGET_IMAGE_SBOM_FILE}"
 fi

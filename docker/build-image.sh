@@ -263,8 +263,8 @@ function builder::main() {
     #
     # Check for missing variables
     #
-    if [[ -z "${TARGET_IMAGE_FILENAME:-}" ]]; then
-        error::exit "Variable TARGET_IMAGE_FILENAME not set!"
+    if [[ -z "${TARGET_IMAGE_NAME:-}" ]]; then
+        error::exit "Variable TARGET_IMAGE_NAME not set!"
     fi
 
     #
@@ -282,7 +282,7 @@ function builder::main() {
     export TARGET_USER_NAME=${TARGET_USER_NAME:-pi}
 
     export TARGET_IMAGE_TIMESTAMP="${TARGET_IMAGE_TIMESTAMP:-"$(date +%Y-%m-%d-%H%M%S)"}"
-    export TARGET_IMAGE_FILENAME="${TARGET_IMAGE_TIMESTAMP}-${TARGET_IMAGE_FILENAME:-"raspios-${TARGET_RELEASE}-${TARGET_ARCH}"}"
+    export TARGET_IMAGE_NAME="${TARGET_IMAGE_TIMESTAMP}-${TARGET_IMAGE_NAME:-"raspios-${TARGET_RELEASE}-${TARGET_ARCH}"}"
 
     export TARGET_DIST_REPO=${TARGET_DIST_REPO:-https://github.com/flapperdeflipper/build-pi-image}
     export TARGET_DIST_NAME=${TARGET_DIST_NAME:-Raspberry Pi reference}

@@ -34,7 +34,7 @@ export TARGET_HOSTNAME
 
 # Set the filename of the image that is outputted in the deploy dir
 # Default: raspios-<release>-<arch>
-export TARGET_IMAGE_FILENAME
+export TARGET_IMAGE_NAME
 
 # Override the timestamp for the image
 # Default: Get timestamp at the start of the build
