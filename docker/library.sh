@@ -678,8 +678,8 @@ function qemu::runner() {
         -append "${cmdline_append[*]}"
         -drive "id=card0,if=none,format=qcow2,index=0,file=${image_file}.qcow"
 
-        -device "usb-net,netdev=net0,mac=02:ca:fe:f0:0d:01" \
-        -netdev "user,id=net0,hostfwd=tcp::2222-:22" \
+        -device "usb-net,netdev=net0,mac=02:ca:fe:f0:0d:01"
+        -netdev "user,id=net0,hostfwd=tcp::2222-:22"
         -chardev "pty,id=char0,logfile=/tmp/qemu-serial.log,signal=off"
 
         -device "sd-card,drive=card0"

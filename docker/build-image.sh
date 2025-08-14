@@ -125,7 +125,7 @@ EOF
         # Run shell commands
         #
 
-        local scriptfile="$( compgen -G "${i}-run.sh" || compgen -G "${i}-*-run.sh" || true )"
+        local scriptfile="$(compgen -G "${i}-run.sh" || compgen -G "${i}-*-run.sh" || true)"
 
         if [[ -x "${scriptfile}" ]]; then
             log::info "Begin ${scriptfile}"
