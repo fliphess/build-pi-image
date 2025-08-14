@@ -14,6 +14,8 @@ fi
 
 # shellcheck source=/dev/null
 source library.sh || exit 1
+# shellcheck source=/dev/null
+source /config || exit 1
 
 #
 # Placeholders for global variables
@@ -25,18 +27,23 @@ declare TARGET_IMAGE_FILENAME="${TARGET_IMAGE_FILENAME:-}"
 #
 # Set location to image file
 #
-export TARGET_IMAGE_FILE="${TARGET_IMAGE_FILE:-"/build/${TARGET_IMAGE_FILENAME}.img"}"
-export TARGET_ARCHIVE_FILE="${TARGET_ARCHIVE_FILE:-"/deploy/${TARGET_IMAGE_FILENAME}.img.gz"}"
 
+if [[ "${*}" =~ --qemu ]]; then
+    TARGET_IMAGE_FILENAME="${TARGET_IMAGE_FILENAME}-qemu"
+    log::info "QEMU is enabled, using filename: ${TARGET_IMAGE_FILENAME}"
+fi
+
+declare TARGET_IMAGE_FILE="/build/${TARGET_IMAGE_FILENAME}.img"
+declare TARGET_ARCHIVE_FILE="/deploy/${TARGET_IMAGE_FILENAME}.img.gz"
 
 #
 # Configure output artifacts
 #
 #
 
-declare TARGET_IMAGE_INFO_FILE="${TARGET_IMAGE_INFO_FILE:-"/build/${TARGET_IMAGE_FILENAME}.info"}"
-declare TARGET_IMAGE_SBOM_FILE="${TARGET_IMAGE_SBOM_FILE:-"/build/${TARGET_IMAGE_FILENAME}.sbom"}"
-declare TARGET_IMAGE_BMAP_FILE="${TARGET_IMAGE_BMAP_FILE:-"/build/${TARGET_IMAGE_FILENAME}.bmap"}"
+declare TARGET_IMAGE_INFO_FILE="/build/${TARGET_IMAGE_FILENAME}.info"
+declare TARGET_IMAGE_SBOM_FILE="/build/${TARGET_IMAGE_FILENAME}.sbom"
+declare TARGET_IMAGE_BMAP_FILE="/build/${TARGET_IMAGE_FILENAME}.bmap"
 
 if [[ -f /build/image/etc/initramfs-tools/update-initramfs.conf ]]; then
     sed -i 's/^update_initramfs=.*/update_initramfs=yes/' /build/image/etc/initramfs-tools/update-initramfs.conf
@@ -167,7 +174,9 @@ pigz \
     --stdout \
     >"${TARGET_ARCHIVE_FILE}"
 
-log::debug "Unmounting image file"
+if [[ -f "${TARGET_ARCHIVE_FILE}" ]]; then
+    log::info "IMAGE file is: deploy/$(basename "${TARGET_ARCHIVE_FILE}")"
+fi
 
 #
 #  Copy SBOM in place
@@ -176,7 +185,7 @@ log::debug "Unmounting image file"
 if [[ -f "${TARGET_IMAGE_SBOM_FILE}" ]]; then
     xz -c "${TARGET_IMAGE_SBOM_FILE}" >"/deploy/$(basename "${TARGET_IMAGE_SBOM_FILE}").xz"
 
-    log::debug "SBOM file is: $(basename "${TARGET_IMAGE_SBOM_FILE}").xz"
+    log::info "SBOM file is: deploy/$(basename "${TARGET_IMAGE_SBOM_FILE}").xz"
 fi
 
 #
@@ -186,7 +195,7 @@ fi
 if [[ -f "${TARGET_IMAGE_BMAP_FILE}" ]]; then
     cp "${TARGET_IMAGE_BMAP_FILE}" /deploy/
 
-    log::debug "BMAP file is: $(basename "${TARGET_IMAGE_BMAP_FILE}")"
+    log::info "BMAP file is: deploy/$(basename "${TARGET_IMAGE_BMAP_FILE}")"
 fi
 
 #
@@ -196,7 +205,7 @@ fi
 if [[ -f "${TARGET_IMAGE_INFO_FILE}" ]]; then
     cp "${TARGET_IMAGE_INFO_FILE}" /deploy/
 
-    log::debug "INFO file is: $(basename "${TARGET_IMAGE_INFO_FILE}")"
+    log::info "INFO file is: deploy/$(basename "${TARGET_IMAGE_INFO_FILE}")"
 fi
 
 log::info "All done!"

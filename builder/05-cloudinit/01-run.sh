@@ -9,20 +9,24 @@ fi
 # shellcheck source=/dev/null
 source library.sh || exit 1
 
+# shellcheck source=/dev/null
+source /config || exit 1
+
 #
 # Placeholder variables
 #
+
+declare TARGET_ARCH="${TARGET_ARCH:-}"
+declare TARGET_DISABLE_CLOUDINIT="${TARGET_DISABLE_CLOUDINIT:-0}"
+declare TARGET_DIST_NAME="${TARGET_DIST_NAME:-}"
+declare TARGET_DIST_REPO="${TARGET_DIST_REPO:-}"
+declare TARGET_HOSTNAME="${TARGET_HOSTNAME:-}"
+declare TARGET_RELEASE="${TARGET_RELEASE:-}"
+declare TARGET_TIMEZONE="${TARGET_TIMEZONE:-}"
 declare TARGET_USER_NAME="${TARGET_USER_NAME:-}"
 declare TARGET_USER_PASS="${TARGET_USER_PASS:-}"
 declare TARGET_USER_SSH_PUBKEY="${TARGET_USER_SSH_PUBKEY:-}"
 declare TARGET_USER_PASSWORD_HASH
-
-declare TARGET_TIMEZONE="${TARGET_TIMEZONE:-}"
-declare TARGET_HOSTNAME="${TARGET_HOSTNAME:-}"
-declare TARGET_RELEASE="${TARGET_RELEASE:-}"
-declare TARGET_DIST_NAME="${TARGET_DIST_NAME:-}"
-declare TARGET_DIST_REPO="${TARGET_DIST_REPO:-}"
-declare TARGET_ARCH="${TARGET_ARCH:-}"
 
 declare WPA_COUNTRY="${WPA_COUNTRY:-}"
 declare WPA_SSID="${WPA_SSID:-}"
@@ -32,7 +36,7 @@ declare WPA_PASSWORD_ENCRYPTED="${WPA_PASSWORD_ENCRYPTED:-}"
 #
 # Disable cloud-init if disabled in config
 #
-if [[ "${DISABLE_CLOUDINIT:-0}" == "1" ]]; then
+if [[ "${TARGET_DISABLE_CLOUDINIT}" == "1" ]]; then
     touch "/build/rootfs/etc/cloud/cloud-init.disabled"
     exit 0
 fi
@@ -110,7 +114,10 @@ install -m 644 files/cloud-init.service "/build/rootfs/lib/systemd/system/cloud-
 #
 log::debug "Updating cloud-init user accounts config"
 
-TARGET_USER_PASSWORD_HASH="$(echo -n "${TARGET_USER_PASS}" | mkpasswd --method=SHA-512 --stdin)"
+#
+# Get or set the password hash for the user account
+#
+TARGET_USER_PASSWORD_HASH="${TARGET_USER_PASSWORD_HASH:-"$(echo -n "${TARGET_USER_PASS}" | mkpasswd --method=SHA-512 --stdin)"}"
 
 #
 # Update user in cloud-init user config

@@ -19,7 +19,6 @@ export TARGET_USER_PASS
 export TARGET_USER_SSH_PUBKEY
 
 export APT_PROXY
-export QUILT_PATCHES
 export TARGET_TEMP_REPO
 
 ################################################################################
@@ -41,7 +40,6 @@ function builder::cleanup() {
 }
 
 export -f builder::cleanup
-
 
 ################################################################################
 # Run sub module                                                               #
@@ -94,15 +92,19 @@ EOF
             log::info "Begin ${subdirectory}/${i}-patches"
             pushd /build >/dev/null
 
+            export QUILT_PATCHES="${subdirectory}/${i}-patches"
+            export QUILT_PATCH_DIR="$(basename "${subdirectory}")-pc"
+            export QUILT_NO_DIFF_INDEX=1
+            export QUILT_NO_DIFF_TIMESTAMPS=1
+            export QUILT_REFRESH_ARGS="-p ab"
+
+            # Remove leftovers from previous patches in other modules
             rm -rf .pc
             rm -rf ./*-pc
 
-            QUILT_PATCHES="${subdirectory}/${i}-patches"
-            QUILT_PATCH_DIR="$(basename "${subdirectory}")-pc"
-
+            # Prepare for the patches in this module
             mkdir -p "${QUILT_PATCH_DIR}"
             ln -snf "${QUILT_PATCH_DIR}" .pc
-            quilt upgrade
 
             if [[ -e "${subdirectory}/${i}-patches/EDIT" ]]; then
                 log::info "Dropping into bash to edit patches..."
@@ -110,6 +112,7 @@ EOF
             fi
 
             RC=0
+            quilt upgrade
             quilt push -a || RC=${?}
 
             if [[ -e "${subdirectory}/${i}-patches/EDIT" ]]; then
@@ -143,7 +146,6 @@ EOF
 }
 
 export -f builder::submodule
-
 
 ################################################################################
 # Print help output                                                            #
@@ -289,10 +291,6 @@ function builder::main() {
     export WPA_PASSWORD="${WPA_PASSWORD:-}"
     export WPA_SSID="${WPA_SSID:-}"
 
-    export QUILT_NO_DIFF_INDEX=1
-    export QUILT_NO_DIFF_TIMESTAMPS=1
-    export QUILT_REFRESH_ARGS="-p ab"
-
     local pagesize="$(getconf PAGESIZE)"
 
     if [[ "${TARGET_ARCH}" == "armhf" ]] && [[ "${pagesize}" != "4096" ]]; then
@@ -333,12 +331,6 @@ function builder::main() {
     if [[ -n "${WPA_PASSWORD:-}" ]] && [[ "${#WPA_PASSWORD}" -lt 8 ]] || [[ "${#WPA_PASSWORD}" -gt 63 ]]; then
         log::error "WPA_PASSWORD must be between 8 and 63 characters"
         exit 1
-    fi
-
-    # Adjust the file name when image build is for QEMU
-    if [[ "${qemu}" == "1" ]]; then
-        TARGET_IMAGE_FILENAME="${TARGET_IMAGE_FILENAME}-qemu"
-        log::info "QEMU is enabled, using filename: ${TARGET_IMAGE_FILENAME}"
     fi
 
     pushd /build >/dev/null

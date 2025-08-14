@@ -8,6 +8,8 @@ fi
 
 # shellcheck source=/dev/null
 source library.sh || exit 1
+# shellcheck source=/dev/null
+source /config || exit 1
 
 #
 # Update to the latest version, clean, autoremove and purge

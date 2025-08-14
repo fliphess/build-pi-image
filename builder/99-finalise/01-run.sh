@@ -8,16 +8,21 @@ fi
 
 # shellcheck source=/dev/null
 source library.sh || exit 1
+# shellcheck source=/dev/null
+source /config || exit 1
+
 
 #
 # Placeholder variables
 #
 declare TARGET_IMAGE_FILENAME="${TARGET_IMAGE_FILENAME:-}"
 
-#
-# Correct the file name for our image file
-#
-export TARGET_IMAGE_FILE="${TARGET_IMAGE_FILE:-"/build/${TARGET_IMAGE_FILENAME}.img"}"
+if [[ "${*}" =~ --qemu ]]; then
+    TARGET_IMAGE_FILENAME="${TARGET_IMAGE_FILENAME}-qemu"
+    log::info "QEMU is enabled, using filename: ${TARGET_IMAGE_FILENAME}"
+fi
+
+declare TARGET_IMAGE_FILE="/build/${TARGET_IMAGE_FILENAME}.img"
 
 #
 # Create the image rootfs mount
@@ -41,8 +46,8 @@ ROOT_SIZE=$(
         -s /build/rootfs \
         --exclude var/cache/apt/archives \
         --exclude boot/firmware \
-        --block-size=1 | \
-    cut -f 1
+        --block-size=1 |
+        cut -f 1
 )
 
 #

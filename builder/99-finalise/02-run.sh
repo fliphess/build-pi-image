@@ -12,16 +12,23 @@ fi
 
 # shellcheck source=/dev/null
 source library.sh || exit 1
+# shellcheck source=/dev/null
+source /config || exit 1
 
 #
 # Placeholder variables
 #
 declare TARGET_IMAGE_FILENAME="${TARGET_IMAGE_FILENAME:-}"
 
+if [[ "${*}" =~ --qemu ]]; then
+    TARGET_IMAGE_FILENAME="${TARGET_IMAGE_FILENAME}-qemu"
+    log::info "QEMU is enabled, using filename: ${TARGET_IMAGE_FILENAME}"
+fi
+
 #
 # Set location to image file
 #
-export TARGET_IMAGE_FILE="${TARGET_IMAGE_FILE:-"/build/${TARGET_IMAGE_FILENAME}.img"}"
+declare TARGET_IMAGE_FILE="/build/${TARGET_IMAGE_FILENAME}.img"
 
 #
 # Retrieve image id from image file

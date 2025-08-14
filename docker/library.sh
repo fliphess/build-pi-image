@@ -111,12 +111,12 @@ function docker::remove() {
     local -a containers
 
     readarray -d '' -t containers < <(
-        docker ps  --filter='name=pi-builder-*' -q
+        docker ps --filter='name=pi-builder-*' -q
     )
 
     for container in "${containers[@]}"; do
-       command docker rm -vf "${container}"
-   done
+        command docker rm -vf "${container}"
+    done
 }
 
 export -f docker::remove
@@ -548,6 +548,7 @@ function image::driver_patch() {
         --out-format dts \
         --out "${dts_file}" \
         "${dtb_file}"; then
+
         log::error "Failed to convert ${dtb_file} into a dts file"
         return 1
     fi
@@ -565,6 +566,7 @@ function image::driver_patch() {
         --out-format dtb \
         --out "${dtb_file}" \
         "${dts_file}"; then
+
         log::error "Failed to convert ${dts_file} into a dtb file"
         return 1
     fi
@@ -589,7 +591,7 @@ function qemu::cleanup() {
         [[ -d "${output_dir}" ]] &&
         {
             [[ "${output_dir}" =~ ^/var/folders ]] ||
-                [[ "${output_dir}" =~ ^/tmp ]];
+                [[ "${output_dir}" =~ ^/tmp ]]
         }; then
         rm -rf "${output_dir}"
     fi
@@ -650,27 +652,20 @@ function qemu::runner() {
     local -a cmdline_append=(
         "rw"
         "earlyprintk"
-        "loglevel=8"
-        "verbosity=2"
+        "loglevel=7"
+        "systemd.log_level=debug"
         "dwc_otg.lpm_enable=0"
         "console=ttyAMA1,115200"
         "console=tty1"
         "coherent_pool=1M"
-        "8250.nr_uarts=0"
-        "snd_bcm2835.enable_headphones=1"
-        "snd_bcm2835.enable_hdmi=1"
-        "bcm2711_fb.fbwidth=1280"
-        "bcm2711_fb.fbheight=720"
-        "bcm2711_fb.fbdepth=32"
-        "bcm2711_fb.fbswap=1"
-        "vc_mem.mem_base=0x3f000000"
-        "vc_mem.mem_size=0x3f600000"
         "fsck.repair=yes"
         "net.ifnames=0"
         "root=/dev/mmcblk1p2"
         "rootfstype=ext4"
         "elevator=deadline"
         "fsck.repair=yes"
+        "init=/bin/bash"
+        "modules-load=dwc2"
         "rootwait"
         "rootdelay=1"
     )
@@ -689,16 +684,17 @@ function qemu::runner() {
         -append "${cmdline_append[*]}"
         -drive "${drive}"
         -netdev "${netdev}"
+        -usb
+        -device usb-kbd
         -device "sd-card,drive=card0"
         -device "usb-net,netdev=net0"
         -serial mon:stdio
+        -echr 8
         -serial pty
-        -usb -device usb-mouse -device usb-kbd
     )
 
     qemu-system-aarch64 "${command_line[@]}"
 }
-
 
 ################################################################################
 # EOF                                                                          #

@@ -8,6 +8,8 @@ fi
 
 # shellcheck source=/dev/null
 source library.sh || exit 1
+# shellcheck source=/dev/null
+source /config || exit 1
 
 declare TARGET_USER_NAME="${TARGET_USER_NAME:-}"
 declare TARGET_USER_SSH_PUBKEY="${TARGET_USER_SSH_PUBKEY:-}"

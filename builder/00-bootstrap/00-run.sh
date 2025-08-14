@@ -8,6 +8,8 @@ fi
 
 # shellcheck source=/dev/null
 source library.sh || exit 1
+# shellcheck source=/dev/null
+source /config || exit 1
 
 declare TARGET_TEMP_REPO="${TARGET_TEMP_REPO:-}"
 declare TARGET_RELEASE="${TARGET_RELEASE:-}"
@@ -94,9 +96,6 @@ elif [ "$ARCH" = "arm64" ]; then
 	dpkg --add-architecture armhf
 fi
 
-apt modernize-sources
-rm /etc/apt/sources.list.d/*.bak
-
-apt-get -y update --audit
+apt-get -y update
 apt-get dist-upgrade -y
 EOF
