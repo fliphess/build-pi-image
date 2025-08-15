@@ -12,6 +12,7 @@ export TARGET_QEMU_KERNEL=kernel8.img
 export TARGET_QEMU_DRIVER=bcm2711-rpi-4-b.dtb
 export TARGET_QEMU_INITRD=initramfs8
 
+export TARGET_ARCH="${TARGET_ARCH:-}"
 export TARGET_DIST_NAME="${TARGET_DIST_NAME:-}"
 export TARGET_DIST_REPO="${TARGET_DIST_REPO:-}"
 export TARGET_RELEASE="${TARGET_RELEASE:-}"
@@ -333,16 +334,16 @@ function builder::update_issue() {
     shift
 
     local -a banner=(
-        "BUILD_TIME=$(date)\n"
-        "BUILD_NOTE=Generated using pi-builder\n"
-        "BUILD_ARCH=${TARGET_ARCH}\n"
-        "BUILD_RELEASE=${TARGET_RELEASE}\n"
-        "BUILD_REPO=${TARGET_DIST_REPO}\n"
-        "DIST_NAME=${TARGET_DIST_NAME}\n"
-        "GIT_HASH=${TARGET_GIT_HASH}\n"
+        "BUILD_TIME=\"$(date)\""
+        "BUILD_NOTE=\"Generated using pi-builder\""
+        "BUILD_ARCH=\"${TARGET_ARCH}\""
+        "BUILD_RELEASE=\"${TARGET_RELEASE}\""
+        "BUILD_REPO=\"${TARGET_DIST_REPO}\""
+        "DIST_NAME=\"${TARGET_DIST_NAME}\""
+        "GIT_HASH=\"${TARGET_GIT_HASH}\""
     )
 
-    echo -e "${banner[*]}" >"${rootfs}/etc/rpi-issue"
+    printf "%s\n" "${banner[@]}" >"${rootfs}/etc/rpi-issue"
 }
 
 export -f builder::update_issue
@@ -608,10 +609,11 @@ function qemu::setup() {
     local destination_image_file="$(image::filename "${output_dir}")"
 
     if [[ "${input_file}" =~ \.gz$ ]]; then
-
-        if ! image::decompress "${input_file}"; then
-            log::error "Failed to decompress image ${input_file}"
-            return 1
+        if [[ ! -f "${input_file/.gz/}" ]]; then
+            if ! image::decompress "${input_file}"; then
+                log::error "Failed to decompress image ${input_file}"
+                return 1
+            fi
         fi
 
         input_file="${input_file/.gz/}"
@@ -654,11 +656,25 @@ function qemu::runner() {
         "loglevel=7"
         "console=tty1"
         "console=ttyAMA1,115200"
-        "root=/dev/mmcblk0p2"
+        "root=/dev/mmcblk1p2"
         "rootfstype=ext4"
         "fsck.repair=yes"
         "rootwait"
-        #"modules-load=dwc2,g_ether"
+
+        "coherent_pool=1M"
+        "dwc_otg.lpm_enable=0"
+        "8250.nr_uarts=0"
+        "snd_bcm2835.enable_headphones=1"
+        "snd_bcm2835.enable_hdmi=1"
+        "bcm2711_fb.fbwidth=1280"
+        "bcm2711_fb.fbheight=720"
+        "bcm2711_fb.fbdepth=32"
+        "bcm2711_fb.fbswap=1"
+        "vc_mem.mem_base=0x3f000000"
+        "vc_mem.mem_size=0x3f600000"
+        "net.ifnames=0"
+        "modules-load=dwc2,g_ether"
+
         #"cgroup_memory=1"
         #"cgroup_enable=memory"
         #"apparmor=1"
@@ -668,11 +684,14 @@ function qemu::runner() {
     local -a command_line=(
         -d "unimp,guest_errors"
         -D /tmp/debug.log
+
         -machine raspi4b
         -cpu cortex-a72
         -dtb "${workdir}/${TARGET_QEMU_DRIVER}"
+
         -m 2G
         -smp 4
+
         -kernel "${workdir}/${TARGET_QEMU_KERNEL}"
         -initrd "${workdir}/${TARGET_QEMU_INITRD}"
         -append "${cmdline_append[*]}"
@@ -680,7 +699,7 @@ function qemu::runner() {
 
         -device "usb-net,netdev=net0,mac=02:ca:fe:f0:0d:01"
         -netdev "user,id=net0,hostfwd=tcp::2222-:22"
-        -chardev "pty,id=char0,logfile=/tmp/qemu-serial.log,signal=off"
+        #-chardev "pty,id=char0,logfile=/tmp/qemu-serial.log,signal=off"
 
         -device "sd-card,drive=card0"
 
@@ -688,7 +707,7 @@ function qemu::runner() {
         -device usb-kbd
         -device usb-mouse
 
-        -serial chardev:char0
+        #-serial chardev:char0
         -serial mon:stdio
         -serial pty
         -echr 8
