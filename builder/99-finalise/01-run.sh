@@ -12,104 +12,71 @@ source library.sh || exit 1
 # shellcheck source=/dev/null
 source /config || exit 1
 
-# Set the destination image
-declare image_file=/build/image.img
+#
+# Remove apt cacher configuration
+#
+
+log::debug "Removing apt-cacher configuration"
+rm -f /build/rootfs/etc/apt/apt.conf.d/51cache
 
 #
-# Create the image rootfs mount
+# Remove temporary apt sources file
 #
-rm -rf /build/image
-mkdir -p /build/image
+
+log::debug "Removing temporary apt repositories"
+rm -f /build/rootfs/etc/apt/sources.list.d/00-temp.list
 
 #
-# If mounted: Unmount the leftover image file
+# Remove apt lists files
 #
-builder::unmount_image "${image_file}"
+
+log::debug "Removing leftover apt lists and caches"
+find /build/rootfs/var/lib/apt/lists/ -type f -delete
 
 #
-# Calculate sizes for root FS
+# Disable ld.so.preload
 #
-BOOT_SIZE="$((512 * 1024 * 1024))"
-ROOT_SIZE=$(
-    du \
-        -x \
-        --apparent-size \
-        -s /build/rootfs \
-        --exclude var/cache/apt/archives \
-        --exclude boot/firmware \
-        --block-size=1 |
-        cut -f 1
+if [[ -e /build/rootfs/etc/ld.so.preload ]]; then
+    log::debug "Disabling LD preload configuration"
+
+    mv /build/rootfs/etc/ld.so.preload /build/rootfs/etc/ld.so.preload.disabled
+fi
+
+#
+# Remove leftover files
+#
+declare -a remove_files_and_directories=(
+    /usr/bin/qemu-arm-static
+    /etc/network/interfaces.dpkg-old
+    /etc/apt/sources.list~
+    /etc/apt/sources.list
+    /etc/apt/keyrings/raspberrypi.pgp
+    /etc/apt/trusted.gpg
+    /etc/apt/trusted.gpg~
+    /etc/passwd-
+    /etc/group-
+    /etc/shadow-
+    /etc/gshadow-
+    /etc/subuid-
+    /etc/subgid-
+    /var/cache/debconf/*-old
+    /var/lib/dpkg/*-old
+    /usr/share/icons/*/icon-theme.cache
+    /var/lib/dbus/machine-id
+    /root/.vnc/private.key
+    /etc/vnc/updateid
 )
 
-#
-# All partition sizes and starts will be aligned to this size
-#
-ALIGN="$((8 * 1024 * 1024))"
-
-# Add this much space to the calculated file size. This allows for
-# some overhead (since actual space usage is usually rounded up to the
-# filesystem block size) and gives some free space on the resulting
-# image.
-ROOT_MARGIN="$(echo "(${ROOT_SIZE} * 0.2 + 200 * 1024 * 1024) / 1" | bc)"
-
-BOOT_PART_START=$((ALIGN))
-BOOT_PART_SIZE=$(((BOOT_SIZE + ALIGN - 1) / ALIGN * ALIGN))
-ROOT_PART_START=$((BOOT_PART_START + BOOT_PART_SIZE))
-ROOT_PART_SIZE=$(((ROOT_SIZE + ROOT_MARGIN + ALIGN - 1) / ALIGN * ALIGN))
-TARGET_IMAGE_SIZE=$((BOOT_PART_START + BOOT_PART_SIZE + ROOT_PART_SIZE))
-
-truncate -s "${TARGET_IMAGE_SIZE}" "${image_file}"
-parted --script "${image_file}" mklabel msdos
-parted --script "${image_file}" unit B mkpart primary fat32 "${BOOT_PART_START}" "$((BOOT_PART_START + BOOT_PART_SIZE - 1))"
-parted --script "${image_file}" unit B mkpart primary ext4 "${ROOT_PART_START}" "$((ROOT_PART_START + ROOT_PART_SIZE - 1))"
-
-echo "Creating loop device..."
-cnt=0
-
-until builder::ensure_next_loopdev && LOOP_DEV="$(losetup --show --find --partscan "${image_file}")"; do
-    if [[ "${cnt}" -lt 5 ]]; then
-        cnt="$((cnt + 1))"
-        echo "Error in losetup.  Retrying..."
-        sleep 5
-    else
-        echo "ERROR: losetup failed; exiting"
-        exit 1
-    fi
+for filename in "${remove_files_and_directories[@]}"; do
+    rm -rf "/build/rootfs/${filename}"
 done
 
-builder::ensure_loopdev_partitions "${LOOP_DEV}"
-
-BOOT_DEV="${LOOP_DEV}p1"
-ROOT_DEV="${LOOP_DEV}p2"
-ROOT_FEATURES="^huge_file"
-
-if grep -q 64bit /etc/mke2fs.conf; then
-    ROOT_FEATURES="^64bit,${ROOT_FEATURES}"
-fi
-
-if [[ "${BOOT_SIZE}" -lt 134742016 ]]; then
-    FAT_SIZE=16
-else
-    FAT_SIZE=32
-fi
-
-mkdosfs -n bootfs -F "${FAT_SIZE}" -s 4 -v "${BOOT_DEV}" >/dev/null
-mkfs.ext4 -L rootfs -O "${ROOT_FEATURES}" "${ROOT_DEV}" >/dev/null
+#
+# Reset the machine id
+#
+true >/build/rootfs/etc/machine-id
 
 #
-# Mount root filesystem on dir
+# Remove old log files
 #
-mount -v "${ROOT_DEV}" /build/image -t ext4
-
-#
-# Create boot filesystem directory in mounted root filesystem
-#
-mkdir -p /build/image/boot/firmware
-
-#
-# Mount /boot/firmware filesystem in mounted root filesystem
-#
-mount -v "${BOOT_DEV}" /build/image/boot/firmware -t vfat
-
-rsync -aHAXx --exclude /var/cache/apt/archives --exclude /boot/firmware /build/rootfs/ /build/image/
-rsync -rtx /build/rootfs/boot/firmware/ /build/image/boot/firmware/
+find /build/rootfs/var/log/ -type f -exec cp /dev/null {} \;

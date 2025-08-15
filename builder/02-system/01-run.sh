@@ -19,6 +19,12 @@ log::debug "Installing /etc/fstab"
 install -v -m 644 files/fstab /build/rootfs/etc/fstab
 
 #
+# Link /proc/mounts to /etc/mtab
+#
+log::debug "Installing /etc/mtab"
+ln -nsf /proc/mounts /build/rootfs/etc/mtab
+
+#
 # Install /etc/motd
 #
 log::debug "Installing /etc/motd"

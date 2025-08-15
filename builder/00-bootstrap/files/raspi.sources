@@ -1,0 +1,13 @@
+Types: deb
+URIs: http://archive.raspberrypi.com/debian/
+Suites: RELEASE
+Components: main
+Signed-By: /etc/apt/keyrings/raspberrypi.pgp
+
+# Uncomment line below then 'apt-get update' to enable 'apt-get source'
+#
+# Types: deb-src
+# URIs: http://archive.raspberrypi.com/debian/
+# Suites: RELEASE
+# Components: main
+# Signed-By: /etc/apt/keyrings/raspberrypi.pgp

@@ -8,10 +8,10 @@ fi
 
 # shellcheck source=/dev/null
 source library.sh || exit 1
+
 # shellcheck source=/dev/null
 source /config || exit 1
 
-declare TARGET_TEMP_REPO="${TARGET_TEMP_REPO:-}"
 declare TARGET_RELEASE="${TARGET_RELEASE:-}"
 declare APT_PROXY="${APT_PROXY:-}"
 
@@ -26,26 +26,41 @@ if [[ ! -d /build/rootfs ]]; then
     fi
 fi
 
+# We have a chicken and egg problem here: We want to install the
+# raspberrypi-archive-keyring package with the gpg key
+# from archive.raspberrypi.org, but we need a GPG key for that.
+#
+# So we download the key, use it to install the package,
+# remove our temporary key and keep reusing the final one from the package...
+# It's inconvenient but so be it...
+#
+
 #
 # Setup apt sources
 #
 
 log::debug "Setup apt sources"
 
-install -m 644 files/sources.list /build/rootfs/etc/apt/
-install -m 644 files/raspi.list /build/rootfs/etc/apt/sources.list.d/
+install -m 644 files/debian.sources /build/rootfs/etc/apt/sources.list.d/
+install -m 644 files/raspi.sources /build/rootfs/etc/apt/sources.list.d/
+
+#
+# In debian the default sources list is gone, so lets remove it if found
+#
+if [[ -f /build/rootfs/etc/apt/sources.list ]]; then
+    rm /build/rootfs/etc/apt/sources.list
+fi
 
 #
 # Replace the placeholders in apt sources files
 #
-
 log::debug "Replace placeholders in apt source files"
 
-target::replace "RELEASE" "${TARGET_RELEASE}" /build/rootfs/etc/apt/sources.list
-target::replace "RELEASE" "${TARGET_RELEASE}" /build/rootfs/etc/apt/sources.list.d/raspi.list
+target::replace "RELEASE" "${TARGET_RELEASE}" /build/rootfs/etc/apt/sources.list.d/debian.sources
+target::replace "RELEASE" "${TARGET_RELEASE}" /build/rootfs/etc/apt/sources.list.d/raspi.sources
 
 #
-# Configure apt proxy
+# Configure apt proxy if set in env vars
 #
 if [[ -n "${APT_PROXY}" ]]; then
     log::debug "Configuring apt proxy"
@@ -59,33 +74,23 @@ else
 fi
 
 #
-# Configure temporary repositories
-#
-
-if [[ -n "${TARGET_TEMP_REPO}" ]]; then
-    log::debug "Installing temporary apt repositories"
-
-    install -m 644 /dev/null /build/rootfs/etc/apt/sources.list.d/00-temp.list
-    echo "${TARGET_TEMP_REPO//RELEASE/${TARGET_RELEASE}}" >/build/rootfs/etc/apt/sources.list.d/00-temp.list
-else
-    log::debug "Not installing temporary apt repositories"
-
-    rm -f /build/rootfs/etc/apt/sources.list.d/00-temp.list
-fi
-
-#
 # Configure GPG key
 #
+curl_args=(--fail --silent --show-error --location)
+
+curl "${curl_args[@]}" \
+    --output /tmp/raspberrypi.gpg \
+    "https://archive.raspberrypi.com/debian/raspberrypi.gpg.key"
 
 log::debug "Configure GPG key for raspberry pi source repositories"
 
-gpg --dearmor </etc/raspberrypi.gpg >/build/raspberrypi.gpg
-install -m 644 /build/raspberrypi.gpg /build/rootfs/etc/apt/trusted.gpg.d/
+gpg --dearmor </tmp/raspberrypi.gpg >/build/raspberrypi.gpg
+install -m 644 /build/raspberrypi.gpg /build/rootfs/etc/apt/keyrings/raspberrypi.pgp
 
 #
 # Add the other architecture
 #
-log::debug "Set architecture settings for apt"
+log::debug "Set architecture settings for apt and install keyring"
 
 builder::on_chroot /build/rootfs <<-\EOF
 ARCH="$(dpkg --print-architecture)"
@@ -96,6 +101,22 @@ elif [ "$ARCH" = "arm64" ]; then
 	dpkg --add-architecture armhf
 fi
 
-apt-get -y update
-apt-get dist-upgrade -y
+apt-get --yes update
+apt-get --yes install raspberrypi-archive-keyring
+apt-get dist-upgrade --yes
 EOF
+
+#
+# Replace our temporary source with the longterm one
+#
+target::replace \
+    "/etc/apt/keyrings/raspberrypi.pgp" \
+    "/usr/share/keyrings/raspberrypi-archive-keyring.gpg" \
+    /build/rootfs/etc/apt/sources.list.d/raspi.sources
+
+#
+# Remove leftover keyring
+#
+if [[ -f /build/rootfs/etc/apt/keyrings/raspberrypi.pgp ]]; then
+    rm /build/rootfs/etc/apt/keyrings/raspberrypi.pgp
+fi

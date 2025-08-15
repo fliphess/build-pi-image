@@ -13,12 +13,40 @@ source library.sh || exit 1
 source /config || exit 1
 
 #
-# Unblock rfkill, don't wait for network
+# Configure DNS resolving
+#
+log::debug "Configure DNS resolving"
+install -m 644 files/resolv.conf /build/rootfs/etc/
+
+#
+# Set hostname
+#
+log::debug "Set the hostname for the pi"
+echo "${TARGET_HOSTNAME:-raspberry-pi}" >/build/rootfs/etc/hostname
+echo "127.0.1.1     ${TARGET_HOSTNAME:-raspberry-pi}" >>/build/rootfs/etc/hosts
+
+#
+# Enable predictable network interface names
+#
+log::debug "Enable predictable network interface names and network manager"
+builder::on_chroot /build/rootfs <<EOF
+raspi-config nonint do_net_names 1
+EOF
+
+#
+# rfkill unblock service
+#
+log::debug "Setting up rfkill-unblock.service"
+install -m 644 files/rfkill-unblock.service /build/rootfs/etc/systemd/system/
+
+#
+# Unblock bluetooth rfkill, don't wait for network
 #
 log::debug "Reconfigure rfkill settings for bluetooth"
 
 mkdir -p /build/rootfs/var/lib/systemd/rfkill/
 
+#
 # Newer versions of raspberrypi-sys-mods set rfkill.default_state=0 to prevent
 # radiating on 5GHz bands until the WLAN regulatory domain is set.
 # Unfortunately, this also blocks bluetooth, so we whitelist the known
@@ -45,12 +73,14 @@ declare -a disabled=(
 
 for service in "${disabled[@]}"; do
     builder::on_chroot /build/rootfs <<-EOF
-systemctl is-enabled --quiet && systemctl --no-reload disable ${service}
+systemctl is-enabled --quiet ${service} && systemctl disable --no-reload ${service}
 systemctl mask ${service}
-
 EOF
 done
 
+#
+# Configure NetworkManager
+#
 log::debug "Configure networkmanager"
 
 cat >/build/rootfs/var/lib/NetworkManager/NetworkManager.state <<EOF
@@ -58,33 +88,6 @@ cat >/build/rootfs/var/lib/NetworkManager/NetworkManager.state <<EOF
 NetworkingEnabled=true
 WirelessEnabled=true
 WirelessHardwareEnabled=true
-EOF
-
-#
-# rfkill unblock
-#
-log::debug "Setting up rfkill-unblock.service"
-install -m 644 files/rfkill-unblock.service /build/rootfs/etc/systemd/system/
-
-#
-# Configure DNS resolving
-#
-log::debug "Configure DNS resolving"
-install -m 644 files/resolv.conf /build/rootfs/etc/
-
-#
-# Set hostname
-#
-log::debug "Set the hostname for the pi"
-echo "${TARGET_HOSTNAME:-raspberry-pi}" >/build/rootfs/etc/hostname
-echo "127.0.1.1     ${TARGET_HOSTNAME:-raspberry-pi}" >>/build/rootfs/etc/hosts
-
-#
-# Enable predictable network interface names
-#
-log::debug "Enable predictable network interface names and network manager"
-builder::on_chroot /build/rootfs <<EOF
-raspi-config nonint do_net_names 1
 EOF
 
 #
