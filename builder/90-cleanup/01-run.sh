@@ -17,7 +17,7 @@ source /config || exit 1
 log::debug "Running cleanup and last package updates"
 
 builder::on_chroot /build/rootfs <<EOF
-apt-get update
+apt-get update --allow-releaseinfo-change
 apt-get -y dist-upgrade --auto-remove --purge
 apt-get clean
 EOF

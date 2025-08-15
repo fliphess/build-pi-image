@@ -34,8 +34,8 @@ done
 log::debug "Disable unused or conflicting network services"
 
 declare -a disabled=(
-    dhcpcd
-    systemd-resolved
+    dhcpcd.service
+    systemd-resolved.service
     systemd-networkd.service
     systemd-networkd.socket
     systemd-networkd-wait-online.service
@@ -45,8 +45,9 @@ declare -a disabled=(
 
 for service in "${disabled[@]}"; do
     builder::on_chroot /build/rootfs <<-EOF
-systemctl disable ${service}
+systemctl is-enabled --quiet && systemctl --no-reload disable ${service}
 systemctl mask ${service}
+
 EOF
 done
 

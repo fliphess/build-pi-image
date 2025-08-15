@@ -2,23 +2,11 @@
 # WIP                                                                          #
 ################################################################################
 
-- Run user-data and network-config from /boot/firmware
-  - [ ] Debug cloud init
-  - [ ] Fix rfkill wifi down at boot time
-  - [ ] Move stage configurations to cloud-init
-
-Remove and add in cloud-init:
-- Timezone
-- SSH keys
-- User accounts
-
 # Fixes:
 - Test usb gadget on a real pi
 - Find out why usb gadget is crashing
 
-- Fix boot loop after upgrade to trixie
-
-- combine files in a rootfs dir like https://github.com/MichaIng/DietPi/tree/master
+- Fix boot loop after upgrade to trixie in qemu
 
 
 ################################################################################
@@ -29,20 +17,9 @@ Remove and add in cloud-init:
   - Create a mechanism to share variables in the library so only the defaults are set and overridden.
 
 - Create function to create a cache only stage
+- Allow using cache in apt-get update
 - Add --continue back to continue from an earlier stage without waiting
 
-
-################################################################################
-# Stage 0 Fixes / optimizations                                                #
-################################################################################
-
-- Fix wifi connect at boot
-
-- Configure wpa-config to use travel router by default
-
-- Update ciphers and harden SSH
-
-- Steal some modules from: https://github.com/guysoft/CustomPiOS/tree/devel/src/modules/
 
 ################################################################################
 # Stage 1: Personal optimizations                                              #
@@ -61,6 +38,9 @@ Remove and add in cloud-init:
 - Configure pi to run samba with shared filesystem and syncthing for file offload
 - Install docker and configure for remote docker instance
 - Disable docker, codeserver, syncthing, samba etc by default
+
+- combine files in a rootfs dir like https://github.com/MichaIng/DietPi/tree/master
+- Steal some modules from: https://github.com/guysoft/CustomPiOS/tree/devel/src/modules/
 
 
 ################################################################################
@@ -81,43 +61,3 @@ https://github.com/RPi-Distro/pi-gen/issues/810
 
 
 https://github.com/gitbls/sdm/tree/master
-
-
-
-
-
-
-
-
-
-Failed to disable unit: Unit hwclock.sh.service does not exist
-Failed to disable unit: Unit hwclock.sh.service does not exist
-The unit files have no installation config (WantedBy=, RequiredBy=, UpheldBy=,
-Also=, or Alias= settings in the [Install] section, and DefaultInstance= for
-template units). This means they are not meant to be enabled or disabled using systemctl.
-
-Possible reasons for having these kinds of units are:
-• A unit may be statically enabled by being symlinked from another unit's
-  .wants/, .requires/, or .upholds/ directory.
-• A unit's purpose may be to act as a helper for some other unit which has
-  a requirement dependency on it.
-• A unit may be started when needed via activation (socket, path, timer,
-  D-Bus, udev, scripted systemctl call, ...).
-• In case of template units, the unit is meant to be enabled with some
-  instance name specified.
-Synchronizing state of nfs-common.service with SysV service script with /usr/lib/systemd/systemd-sysv-install.
-Executing: /usr/lib/systemd/systemd-sysv-install disable nfs-common
-Unit /usr/lib/systemd/system/nfs-common.service is masked, ignoring.
-The unit files have no installation config (WantedBy=, RequiredBy=, UpheldBy=,
-Also=, or Alias= settings in the [Install] section, and DefaultInstance= for
-template units). This means they are not meant to be enabled or disabled using systemctl.
-
-Possible reasons for having these kinds of units are:
-• A unit may be statically enabled by being symlinked from another unit's
-  .wants/, .requires/, or .upholds/ directory.
-• A unit's purpose may be to act as a helper for some other unit which has
-  a requirement dependency on it.
-• A unit may be started when needed via activation (socket, path, timer,
-  D-Bus, udev, scripted systemctl call, ...).
-• In case of template units, the unit is meant to be enabled with some
-  instance name specified.
