@@ -8,6 +8,7 @@ fi
 
 # shellcheck source=/dev/null
 source library.sh || exit 1
+
 # shellcheck source=/dev/null
 source /config || exit 1
 
@@ -16,13 +17,6 @@ source /config || exit 1
 #
 # Set rootfs and bootfs location
 declare TARGET_ARCH="${TARGET_ARCH:-arm64}"
-
-#
-# Configure raspi apt sources
-#
-
-log::debug "Setup raspberry specific source repositories"
-install -m 644 files/50raspi /build/rootfs/etc/apt/apt.conf.d/
 
 #
 # Install yq

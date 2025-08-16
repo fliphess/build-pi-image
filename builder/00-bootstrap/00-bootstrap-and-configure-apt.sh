@@ -60,6 +60,12 @@ target::replace "RELEASE" "${TARGET_RELEASE}" /build/rootfs/etc/apt/sources.list
 target::replace "RELEASE" "${TARGET_RELEASE}" /build/rootfs/etc/apt/sources.list.d/raspi.sources
 
 #
+# Configure raspi apt sources
+#
+log::debug "Setup raspberry specific source repositories"
+install -m 644 files/50raspi /build/rootfs/etc/apt/apt.conf.d/
+
+#
 # Configure apt proxy if set in env vars
 #
 if [[ -n "${APT_PROXY}" ]]; then

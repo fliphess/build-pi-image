@@ -1,11 +1,33 @@
 #cloud-config
 
+# Set the hostname as defined in config
+hostname: "TARGET_HOSTNAME"
+
+# Update /etc/hosts
+manage_etc_hosts: localhost
+
+# Update /etc/resolv.conf
+manage_resolv_conf: true
+
+# Resolv config
+resolv_conf:
+  nameservers: [1.1.1.1]
+  options: {rotate: true, timeout: 1}
+
+# Value of 'timezone' must exist in /usr/share/zoneinfo
+timezone: "TARGET_TIMEZONE"
+
+# Set the locale of the system
+locale: "en_US.UTF-8"
+
 # A set of users which may be applied and/or used by various modules
 # when a 'default' entry is found it will reference the 'default_user'
 # from the distro configuration specified below
 users:
   - default
 
+chpasswd:
+  expire: true
 
 system_info:
   # This will affect which distro class gets used
@@ -20,14 +42,13 @@ system_info:
   default_user:
     name: TARGET_USER_NAME
     lock_passwd: false
-    passwd: TARGET_USER_PASS
+    passwd: TARGET_USER_PASSWORD_HASH
     gecos: Raspbian
     groups: [pi adm dialout cdrom sudo audio video plugdev games users input netdev spi i2c gpio]
     sudo:
     - "ALL=(ALL) NOPASSWD: ALL"
     shell: /bin/bash
     ssh_authorized_keys:
-      - "TARGET_USER_SSH_PUBKEY"
-
+    - "TARGET_USER_SSH_PUBKEY"
 
   ssh_svcname: ssh

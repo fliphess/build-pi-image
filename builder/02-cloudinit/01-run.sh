@@ -70,9 +70,9 @@ if [[ -n "${WPA_COUNTRY}" ]] &&
     # Update password and ssid in config
     log::debug "Updating wifi credentials"
 
-    target::replace WPA_SSID "${WPA_SSID}" "/build/rootfs/boot/firmware/network-config"
-    target::replace WPA_PASSWORD "${WPA_PASSWORD_ENCRYPTED}" "/build/rootfs/boot/firmware/network-config"
-    target::replace WPA_COUNTRY "${WPA_COUNTRY}" "/build/rootfs/boot/firmware/network-config"
+    target::replace WPA_SSID "${WPA_SSID}" /build/rootfs/boot/firmware/network-config
+    target::replace WPA_PASSWORD "${WPA_PASSWORD_ENCRYPTED}" /build/rootfs/boot/firmware/network-config
+    target::replace WPA_COUNTRY "${WPA_COUNTRY}" /build/rootfs/boot/firmware/network-config
 fi
 
 #
@@ -80,25 +80,25 @@ fi
 #
 log::debug "Installing and updating variables in user-data and meta-data"
 
-install -m 700 files/user-data "/build/rootfs/boot/firmware/"
-install -m 700 files/meta-data "/build/rootfs/boot/firmware/"
+install -m 700 files/user-data /build/rootfs/boot/firmware/
+install -m 700 files/meta-data /build/rootfs/boot/firmware/
 
-target::replace TARGET_ARCH "${TARGET_ARCH}" "/build/rootfs/boot/firmware/meta-data"
-target::replace TARGET_RELEASE "${TARGET_RELEASE}" "/build/rootfs/boot/firmware/meta-data"
-target::replace TARGET_DIST_NAME "${TARGET_DIST_NAME}" "/build/rootfs/boot/firmware/meta-data"
-target::replace TARGET_DIST_REPO "${TARGET_DIST_REPO}" "/build/rootfs/boot/firmware/meta-data"
-target::replace TARGET_HOSTNAME "${TARGET_HOSTNAME}" "/build/rootfs/boot/firmware/meta-data"
-target::replace TARGET_TIMEZONE "${TARGET_TIMEZONE}" "/build/rootfs/boot/firmware/meta-data"
+target::replace TARGET_ARCH "${TARGET_ARCH}" /build/rootfs/boot/firmware/meta-data
+target::replace TARGET_RELEASE "${TARGET_RELEASE}" /build/rootfs/boot/firmware/meta-data
+target::replace TARGET_DIST_NAME "${TARGET_DIST_NAME}" /build/rootfs/boot/firmware/meta-data
+target::replace TARGET_DIST_REPO "${TARGET_DIST_REPO}" /build/rootfs/boot/firmware/meta-data
+target::replace TARGET_HOSTNAME "${TARGET_HOSTNAME}" /build/rootfs/boot/firmware/meta-data
+target::replace TARGET_TIMEZONE "${TARGET_TIMEZONE}" /build/rootfs/boot/firmware/meta-data
 
 #
 # Set timezone
 #
-target::replace TARGET_TIMEZONE "${TARGET_TIMEZONE}" "/build/rootfs/boot/firmware/user-data"
+target::replace TARGET_TIMEZONE "${TARGET_TIMEZONE}" /build/rootfs/boot/firmware/user-data
 
 #
 # Set hostname
 #
-target::replace TARGET_HOSTNAME "${TARGET_HOSTNAME}" "/build/rootfs/boot/firmware/user-data"
+target::replace TARGET_HOSTNAME "${TARGET_HOSTNAME}" /build/rootfs/boot/firmware/user-data
 
 #
 # Install cloud-init configuration
@@ -117,14 +117,14 @@ log::debug "Updating cloud-init user accounts config"
 #
 # Get or set the password hash for the user account
 #
-TARGET_USER_PASSWORD_HASH="${TARGET_USER_PASSWORD_HASH:-"$(echo -n "${TARGET_USER_PASS}" | mkpasswd --method=SHA-512 --stdin)"}"
+TARGET_USER_PASSWORD_HASH="${TARGET_USER_PASSWORD_HASH:-"$(mkpasswd --method=SHA-512 --stdin <<< "${TARGET_USER_PASS}" )"}"
 
 #
 # Update user in cloud-init user config
 #
 target::replace TARGET_USER_NAME "${TARGET_USER_NAME}" "/build/rootfs/etc/cloud/cloud.cfg.d/41_system.cfg"
-target::replace TARGET_USER_PASS "${TARGET_USER_PASS}" "/build/rootfs/etc/cloud/cloud.cfg.d/41_system.cfg"
-target::replace TARGET_USER_SSH_PUBKEY "${TARGET_USER_PASSWORD_HASH}" "/build/rootfs/etc/cloud/cloud.cfg.d/41_system.cfg"
+target::replace TARGET_USER_PASSWORD_HASH "${TARGET_USER_PASSWORD_HASH}" "/build/rootfs/etc/cloud/cloud.cfg.d/41_system.cfg"
+target::replace TARGET_USER_SSH_PUBKEY "${TARGET_USER_SSH_PUBKEY}" "/build/rootfs/etc/cloud/cloud.cfg.d/41_system.cfg"
 
 #
 # Disable wifi-check.sh

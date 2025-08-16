@@ -8,7 +8,6 @@
 
 - Fix boot loop after upgrade to trixie in qemu
 
-
 ################################################################################
 # Build improvements                                                           #
 ################################################################################
@@ -42,11 +41,9 @@
 - combine files in a rootfs dir like https://github.com/MichaIng/DietPi/tree/master
 - Steal some modules from: https://github.com/guysoft/CustomPiOS/tree/devel/src/modules/
 
-
 ################################################################################
 # Longterm                                                                     #
 ################################################################################
-
 
 - Setup secure boot: https://github.com/raspberrypi/rpi-sb-provisioner
 - Setup packer for this repo: https://github.com/jsiebens/rpi-cloud-init
