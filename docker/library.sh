@@ -6,19 +6,18 @@ set -e -u -o pipefail
 # Placeholder variables                                                        #
 ################################################################################
 
+export APT_PROXY="${APT_PROXY:-}"
+
 export TARGET_QEMU_KERNEL=kernel8.img
 export TARGET_QEMU_DRIVER=bcm2711-rpi-4-b.dtb
 export TARGET_QEMU_INITRD=initramfs8
 
+export TARGET_ARCH="${TARGET_ARCH:-}"
 export TARGET_DIST_NAME="${TARGET_DIST_NAME:-}"
 export TARGET_DIST_REPO="${TARGET_DIST_REPO:-}"
 export TARGET_RELEASE="${TARGET_RELEASE:-}"
-
-export APT_PROXY="${APT_PROXY:-}"
 export TARGET_MODULES="${TARGET_MODULES:-}"
-
 export TARGET_GIT_HASH="${TARGET_GIT_HASH:-}"
-export QUILT_PATCHES="${QUILT_PATCHES:-}"
 
 ################################################################################
 # Logger functions                                                             #
@@ -96,7 +95,7 @@ function docker::build() {
     shift
 
     chronic docker build \
-        --build-arg BASE_IMAGE="${baseimage:-debian:bookworm}" \
+        --build-arg BASE_IMAGE="${baseimage:-debian:trixie}" \
         --tag pi-builder \
         --file "./docker/Dockerfile" .
 }
@@ -111,12 +110,12 @@ function docker::remove() {
     local -a containers
 
     readarray -d '' -t containers < <(
-        docker ps  --filter='name=pi-builder-*' -q
+        docker ps --filter='name=pi-builder-*' -q
     )
 
     for container in "${containers[@]}"; do
-       command docker rm -vf "${container}"
-   done
+        command docker rm -vf "${container}"
+    done
 }
 
 export -f docker::remove
@@ -335,15 +334,16 @@ function builder::update_issue() {
     shift
 
     local -a banner=(
-        "BUILD_TIME=${TARGET_IMAGE_TIMESTAMP}\n"
-        "BUILD_RELEASE=${TARGET_RELEASE}\n"
-        "BUILD_REPO=${TARGET_DIST_REPO}\n"
-        "BUILD_NOTE=Generated using pi-builder\n"
-        "DIST_NAME=${TARGET_DIST_NAME}\n"
-        "GIT_HASH=${TARGET_GIT_HASH}\n"
+        "BUILD_TIME=\"$(date)\""
+        "BUILD_NOTE=\"Generated using pi-builder\""
+        "BUILD_ARCH=\"${TARGET_ARCH}\""
+        "BUILD_RELEASE=\"${TARGET_RELEASE}\""
+        "BUILD_REPO=\"${TARGET_DIST_REPO}\""
+        "DIST_NAME=\"${TARGET_DIST_NAME}\""
+        "GIT_HASH=\"${TARGET_GIT_HASH}\""
     )
 
-    echo -e "${banner[*]}" >"${rootfs}/etc/rpi-issue"
+    printf "%s\n" "${banner[@]}" >"${rootfs}/etc/rpi-issue"
 }
 
 export -f builder::update_issue
@@ -548,6 +548,7 @@ function image::driver_patch() {
         --out-format dts \
         --out "${dts_file}" \
         "${dtb_file}"; then
+
         log::error "Failed to convert ${dtb_file} into a dts file"
         return 1
     fi
@@ -565,6 +566,7 @@ function image::driver_patch() {
         --out-format dtb \
         --out "${dtb_file}" \
         "${dts_file}"; then
+
         log::error "Failed to convert ${dts_file} into a dtb file"
         return 1
     fi
@@ -589,7 +591,7 @@ function qemu::cleanup() {
         [[ -d "${output_dir}" ]] &&
         {
             [[ "${output_dir}" =~ ^/var/folders ]] ||
-                [[ "${output_dir}" =~ ^/tmp ]];
+                [[ "${output_dir}" =~ ^/tmp ]]
         }; then
         rm -rf "${output_dir}"
     fi
@@ -607,10 +609,11 @@ function qemu::setup() {
     local destination_image_file="$(image::filename "${output_dir}")"
 
     if [[ "${input_file}" =~ \.gz$ ]]; then
-
-        if ! image::decompress "${input_file}"; then
-            log::error "Failed to decompress image ${input_file}"
-            return 1
+        if [[ ! -f "${input_file/.gz/}" ]]; then
+            if ! image::decompress "${input_file}"; then
+                log::error "Failed to decompress image ${input_file}"
+                return 1
+            fi
         fi
 
         input_file="${input_file/.gz/}"
@@ -650,12 +653,16 @@ function qemu::runner() {
     local -a cmdline_append=(
         "rw"
         "earlyprintk"
-        "loglevel=8"
-        "verbosity=2"
-        "dwc_otg.lpm_enable=0"
-        "console=ttyAMA1,115200"
+        "loglevel=7"
         "console=tty1"
+        "console=ttyAMA1,115200"
+        "root=/dev/mmcblk1p2"
+        "rootfstype=ext4"
+        "fsck.repair=yes"
+        "rootwait"
+
         "coherent_pool=1M"
+        "dwc_otg.lpm_enable=0"
         "8250.nr_uarts=0"
         "snd_bcm2835.enable_headphones=1"
         "snd_bcm2835.enable_hdmi=1"
@@ -665,40 +672,49 @@ function qemu::runner() {
         "bcm2711_fb.fbswap=1"
         "vc_mem.mem_base=0x3f000000"
         "vc_mem.mem_size=0x3f600000"
-        "fsck.repair=yes"
         "net.ifnames=0"
-        "root=/dev/mmcblk1p2"
-        "rootfstype=ext4"
-        "elevator=deadline"
-        "fsck.repair=yes"
-        "rootwait"
-        "rootdelay=1"
+        "modules-load=dwc2,g_ether"
+
+        #"cgroup_memory=1"
+        #"cgroup_enable=memory"
+        #"apparmor=1"
+        #"security=apparmor"
     )
 
-    local drive="id=card0,if=none,format=qcow2,index=0,file=${image_file}.qcow"
-
     local -a command_line=(
+        -d "unimp,guest_errors"
+        -D /tmp/debug.log
+
         -machine raspi4b
         -cpu cortex-a72
+        -dtb "${workdir}/${TARGET_QEMU_DRIVER}"
+
         -m 2G
         -smp 4
-        -dtb "${workdir}/${TARGET_QEMU_DRIVER}"
+
         -kernel "${workdir}/${TARGET_QEMU_KERNEL}"
         -initrd "${workdir}/${TARGET_QEMU_INITRD}"
-        -drive "${drive}"
         -append "${cmdline_append[*]}"
+        -drive "id=card0,if=none,format=qcow2,index=0,file=${image_file}.qcow"
+
+        -device "usb-net,netdev=net0,mac=02:ca:fe:f0:0d:01"
+        -netdev "user,id=net0,hostfwd=tcp::2222-:22"
+        #-chardev "pty,id=char0,logfile=/tmp/qemu-serial.log,signal=off"
+
         -device "sd-card,drive=card0"
-        -device "usb-net,netdev=net0"
-        -netdev "user,id=net0,hostfwd=tcp::2222-:22,net=192.168.76.0/24,dhcpstart=192.168.76.9"
+
+        -usb
+        -device usb-kbd
+        -device usb-mouse
+
+        #-serial chardev:char0
         -serial mon:stdio
         -serial pty
-        -usb -device usb-mouse -device usb-kbd
-        -vga std
+        -echr 8
     )
 
     qemu-system-aarch64 "${command_line[@]}"
 }
-
 
 ################################################################################
 # EOF                                                                          #

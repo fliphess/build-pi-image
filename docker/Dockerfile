@@ -1,4 +1,4 @@
-ARG BASE_IMAGE=debian:bookworm
+ARG BASE_IMAGE=debian:trixie
 FROM ${BASE_IMAGE}
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 ENV DEBIAN_FRONTEND=noninteractive
@@ -15,6 +15,7 @@ RUN true \
       curl=*             \
       debootstrap=*      \
       dosfstools=*       \
+      e2fsprogs=*        \
       fdisk=*            \
       file=*             \
       gettext-base=*     \

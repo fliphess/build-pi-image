@@ -1,0 +1,81 @@
+################################################################################
+#                                                                              #
+# Overview of all environment variables for pi-builder                         #
+#                                                                              #
+################################################################################
+
+# Configure a local apt proxy or cacher
+# Example: APT_PROXY="http://apt-cache.example.com:3142/"
+export APT_PROXY=""
+
+# Configure the target cpu architecture. Can be arm64 or armhf
+# Example: TARGET_ARCH=arm64
+export TARGET_ARCH=arm64
+
+# Disable cloud init at boot time
+# Default: 0 (false)
+export TARGET_DISABLE_CLOUDINIT=1
+
+# Set the distro name
+# Default: Raspberry Pi reference
+export TARGET_DIST_NAME
+
+# Set the distro repository
+# Default: -https://github.com/flapperdeflipper/build-pi-image
+export TARGET_DIST_REPO
+
+# Set the git hash for this build
+# Default: Retrieve the git hash from the latest commit
+export TARGET_GIT_HASH
+
+# Set the initial hostname for the OS
+# Default: raspberrypi
+export TARGET_HOSTNAME
+
+# Configure which modules to run for the build.
+# Be careful: This is an advanced setting, as not all modules are equal and some
+# cannot be disabled at all without severly breaking the image build.
+#
+# If set to "all", "*" or left empty, all modules in the builder directory will
+# be used to build the image.
+export TARGET_MODULES
+
+# Configure the release for this image
+# Default: bookworm / trixie.
+export TARGET_RELEASE
+
+# Configure additional temporary repositories to install packages.
+# Can be used to install additional apt repositories during build
+# The repository configuration will be removed after the build.
+export TARGET_TEMP_REPO
+
+# Set the timezone that is configured for the image
+# Default: Europe/London
+export TARGET_TIMEZONE
+
+# Configure the username to configure during the build.
+# Default: pi.
+export TARGET_USER_NAME
+
+# Configure the password of the user
+export TARGET_USER_PASS
+
+# Configure the password of the user using a password hash
+# instead of a plain text password.
+export TARGET_USER_PASSWORD_HASH
+
+# Configure the public ssh key for the user
+export TARGET_USER_SSH_PUBKEY
+
+# Configure the legal wifi settings per country.
+export WPA_COUNTRY
+
+# Configure the WIFI password for the wifi to connect to at boot
+export WPA_PASSWORD
+
+# Configure the WIFI password that is encrypted using:
+# wpa_passphrase <ssid> <password>
+export WPA_PASSWORD_ENCRYPTED
+
+# Configure the WIFI SSID to connect to connect to at boot
+export WPA_SSID

@@ -192,7 +192,7 @@ function main::usage() {
                              (Default: retrieved from local repo)
 
      -b | --base-image     - The base image to build in
-                             (Default: debian:bookworm)
+                             (Default: debian:trixie)
 
      -q | --qemu           - Build a qemu image instead of a raspberry hw image
                              (Default: disabled)
@@ -246,7 +246,7 @@ function main() {
     # Define the default arguments
     local -a arguments=()
 
-    local base_image="debian:bookworm"
+    local base_image="debian:trixie"
     local image_name="pi-builder"
 
     # Define the default config file

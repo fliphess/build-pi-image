@@ -12,17 +12,6 @@ if [[ "$(id -u || true)" != "0" ]]; then
 fi
 
 ################################################################################
-# Global variables                                                             #
-################################################################################
-
-export TARGET_USER_PASS
-export TARGET_USER_SSH_PUBKEY
-
-export APT_PROXY
-export QUILT_PATCHES
-export TARGET_TEMP_REPO
-
-################################################################################
 # The trap function                                                            #
 ################################################################################
 
@@ -41,7 +30,6 @@ function builder::cleanup() {
 }
 
 export -f builder::cleanup
-
 
 ################################################################################
 # Run sub module                                                               #
@@ -94,15 +82,19 @@ EOF
             log::info "Begin ${subdirectory}/${i}-patches"
             pushd /build >/dev/null
 
+            export QUILT_PATCHES="${subdirectory}/${i}-patches"
+            export QUILT_PATCH_DIR="$(basename "${subdirectory}")-pc"
+            export QUILT_NO_DIFF_INDEX=1
+            export QUILT_NO_DIFF_TIMESTAMPS=1
+            export QUILT_REFRESH_ARGS="-p ab"
+
+            # Remove leftovers from previous patches in other modules
             rm -rf .pc
             rm -rf ./*-pc
 
-            QUILT_PATCHES="${subdirectory}/${i}-patches"
-            QUILT_PATCH_DIR="$(basename "${subdirectory}")-pc"
-
+            # Prepare for the patches in this module
             mkdir -p "${QUILT_PATCH_DIR}"
             ln -snf "${QUILT_PATCH_DIR}" .pc
-            quilt upgrade
 
             if [[ -e "${subdirectory}/${i}-patches/EDIT" ]]; then
                 log::info "Dropping into bash to edit patches..."
@@ -110,6 +102,7 @@ EOF
             fi
 
             RC=0
+            quilt upgrade
             quilt push -a || RC=${?}
 
             if [[ -e "${subdirectory}/${i}-patches/EDIT" ]]; then
@@ -131,10 +124,13 @@ EOF
         #
         # Run shell commands
         #
-        if [[ -x "${i}-run.sh" ]]; then
-            log::info "Begin ${subdirectory}/${i}-run.sh"
-            ./"${i}-run.sh" "${arguments[@]}"
-            log::info "End ${subdirectory}/${i}-run.sh"
+
+        local scriptfile="$(compgen -G "${i}-run.sh" || compgen -G "${i}-*.sh" || true)"
+
+        if [[ -x "${scriptfile}" ]]; then
+            log::info "Begin ${scriptfile}"
+            ./"${scriptfile}" "${arguments[@]}"
+            log::info "End ${scriptfile}"
         fi
     done
 
@@ -143,7 +139,6 @@ EOF
 }
 
 export -f builder::submodule
-
 
 ################################################################################
 # Print help output                                                            #
@@ -239,6 +234,11 @@ function builder::main() {
     export TARGET_GIT_HASH="${git_hash}"
 
     #
+    # Create required directories
+    #
+    mkdir -p /build /cache /work /deploy
+
+    #
     # Check for config file
     #
     if [[ -n "${config_file}" ]]; then
@@ -259,40 +259,25 @@ function builder::main() {
     fi
 
     #
-    # Check for missing variables
-    #
-    if [[ -z "${TARGET_IMAGE_FILENAME:-}" ]]; then
-        error::exit "Variable TARGET_IMAGE_FILENAME not set!"
-    fi
-
-    #
-    # Create required directories
-    #
-    mkdir -p /build /cache /work /deploy
-
-    #
     # Set some metadata variables
     #
+
     export TARGET_ARCH="${TARGET_ARCH:-arm64}"
-    export TARGET_RELEASE=${TARGET_RELEASE:-bookworm}
+    export TARGET_DIST_REPO="${TARGET_DIST_REPO:-https://github.com/flapperdeflipper/build-pi-image}"
+    export TARGET_DIST_NAME="${TARGET_DIST_NAME:-Raspberry Pi Builder}"
+    export TARGET_HOSTNAME="${TARGET_HOSTNAME:-raspberrypi}"
+    export TARGET_RELEASE="${TARGET_RELEASE:-trixie}"
     export TARGET_TIMEZONE="${TARGET_TIMEZONE:-Europe/London}"
-    export TARGET_HOSTNAME=${TARGET_HOSTNAME:-raspberrypi}
-    export TARGET_USER_NAME=${TARGET_USER_NAME:-pi}
-
-    export TARGET_IMAGE_TIMESTAMP="${TARGET_IMAGE_TIMESTAMP:-"$(date +%Y-%m-%d-%H:%M:%s)"}"
-    export TARGET_IMAGE_FILENAME="${TARGET_IMAGE_TIMESTAMP}-${TARGET_IMAGE_FILENAME:-"raspios-${TARGET_RELEASE}-${TARGET_ARCH}"}"
-
-    export TARGET_DIST_REPO=${TARGET_DIST_REPO:-https://github.com/flapperdeflipper/build-pi-image}
-    export TARGET_DIST_NAME=${TARGET_DIST_NAME:-Raspberry Pi reference}
+    export TARGET_USER_NAME="${TARGET_USER_NAME:-pi}"
+    export TARGET_USER_PASS="${TARGET_USER_PASS:-raspberry}"
 
     export WPA_COUNTRY="${WPA_COUNTRY:-}"
     export WPA_PASSWORD="${WPA_PASSWORD:-}"
     export WPA_SSID="${WPA_SSID:-}"
 
-    export QUILT_NO_DIFF_INDEX=1
-    export QUILT_NO_DIFF_TIMESTAMPS=1
-    export QUILT_REFRESH_ARGS="-p ab"
-
+    #
+    # Check for the correct page size
+    #
     local pagesize="$(getconf PAGESIZE)"
 
     if [[ "${TARGET_ARCH}" == "armhf" ]] && [[ "${pagesize}" != "4096" ]]; then
@@ -306,52 +291,62 @@ function builder::main() {
         exit 1
     fi
 
+    #
+    # Check if we match the expected architecture
+    #
     log::info "Checking native ${TARGET_ARCH} executable support..."
 
-    if ! arch-test -n "${TARGET_ARCH}" &>/dev/null; then
+    if ! arch-test -n "${TARGET_ARCH}" >/dev/null 2>&1; then
         log::info "Architecture of image is not the same as the host. Checking emulated support..."
 
-        if ! arch-test "${TARGET_ARCH}" &>/dev/null; then
+        if ! arch-test "${TARGET_ARCH}" >/dev/null 2>&1; then
             log::error "No fallback mechanism found. Ensure your OS has binfmt_misc support enabled and configured."
             exit 1
         fi
     fi
 
+    #
     # Check if username is valid
+    #
     if [[ ! "${TARGET_USER_NAME}" =~ ^[a-z][-a-z0-9_]*$ ]]; then
         log::error "Invalid TARGET_USER_NAME: ${TARGET_USER_NAME}"
         exit 1
     fi
 
+    #
     # Check if apt proxy is accessible
+    #
     if [[ -n "${APT_PROXY:-}" ]] && ! curl --silent "${APT_PROXY:-}" >/dev/null; then
         log::error "Could not reach APT_PROXY server: ${APT_PROXY:-}"
         exit 1
     fi
 
+    #
     # Check if wifi pass is valid
-    if [[ -n "${WPA_PASSWORD:-}" ]] && [[ "${#WPA_PASSWORD}" -lt 8 ]] || [[ "${#WPA_PASSWORD}" -gt 63 ]]; then
+    #
+    if [[ -n "${WPA_PASSWORD:-}" ]] && { [[ "${#WPA_PASSWORD}" -lt 8 ]] || [[ "${#WPA_PASSWORD}" -gt 63 ]]; }; then
         log::error "WPA_PASSWORD must be between 8 and 63 characters"
         exit 1
     fi
 
-    # Adjust the file name when image build is for QEMU
-    if [[ "${qemu}" == "1" ]]; then
-        TARGET_IMAGE_FILENAME="${TARGET_IMAGE_FILENAME}-qemu"
-        log::info "QEMU is enabled, using filename: ${TARGET_IMAGE_FILENAME}"
-    fi
-
-    pushd /build >/dev/null
-
+    #
+    # Pass --debug to our in-docker image builder script
+    #
     if [[ "${-}" == *x* ]]; then
         arguments+=("--debug")
     fi
 
+    #
+    # Pass --qemu to our in-docker image builder script
+    #
     if [[ "${qemu}" == "1" ]]; then
         arguments=("--qemu")
     fi
 
     log::info "Begin /build"
+
+    pushd /build >/dev/null
+
     builder::unmount /build/rootfs
 
     if [[ -d /build/rootfs ]]; then
@@ -369,7 +364,7 @@ function builder::main() {
     fi
 
     for subdirectory in "${subdirectories[@]}"; do
-        if [[ ! -d "${subdirectory}" ]] || [[ -f "${subdirectory}/SKIP" ]]; then
+        if [[ -f "${subdirectory}/SKIP" ]]; then
             log::warning "Skipping subdirectory ${subdirectory}"
             continue
         fi
