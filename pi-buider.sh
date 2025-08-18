@@ -112,13 +112,15 @@ function main::build_image() {
 ################################################################################
 
 function main::build_container() {
-    local base_image="${1}"
+    local image="${1}"
+    shift
+    local tag="${1}"
     shift
 
     log::info "Building docker container builder"
 
     # Build the pi-builder container
-    if ! docker::build "${base_image}"; then
+    if ! docker::build "${image}" "${tag}"; then
         log::error "Container build failed"
         return 1
     fi
@@ -246,7 +248,9 @@ function main() {
     # Define the default arguments
     local -a arguments=()
 
-    local base_image="debian:trixie"
+    local base_image=debian
+    local base_tag=trixie
+
     local image_name="pi-builder"
 
     # Define the default config file
@@ -306,6 +310,11 @@ function main() {
 
         -b | --base-image)
             base_image="${2:-}"
+            shift
+            ;;
+
+        -t | --tag )
+            base_tag="${2:-}"
             shift
             ;;
 
@@ -399,7 +408,7 @@ function main() {
 
     # Build container on request
     if [[ "${build_container}" -eq 1 ]]; then
-        if ! main::build_container "${base_image}"; then
+        if ! main::build_container "${base_image}" "${base_tag}"; then
             return 1
         fi
     fi

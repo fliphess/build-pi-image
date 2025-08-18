@@ -1,5 +1,6 @@
-ARG BASE_IMAGE=debian:trixie
-FROM ${BASE_IMAGE}
+ARG BASE_IMAGE=debian
+ARG BASE_TAG=trixie
+FROM ${BASE_IMAGE}:${BASE_TAG}
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 ENV DEBIAN_FRONTEND=noninteractive
 

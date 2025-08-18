@@ -91,11 +91,14 @@ export -f docker::is_up
 # Build the docker container
 #
 function docker::build() {
-    local baseimage="${1}"
+    local image="${1}"
+    shift
+    local tag="${1}"
     shift
 
     chronic docker build \
-        --build-arg BASE_IMAGE="${baseimage:-debian:trixie}" \
+        --build-arg BASE_IMAGE="${image:-debian}" \
+        --build-arg BASE_TAG="${tag:-trixie}" \
         --tag pi-builder \
         --file "./docker/Dockerfile" .
 }
@@ -653,27 +656,33 @@ function qemu::runner() {
     local -a cmdline_append=(
         "rw"
         "earlyprintk"
-        "loglevel=7"
+        "loglevel=8"
+        "debug=y"
         "console=tty1"
         "console=ttyAMA1,115200"
         "root=/dev/mmcblk1p2"
         "rootfstype=ext4"
         "fsck.repair=yes"
         "rootwait"
-
-        "coherent_pool=1M"
+        "rootdelay=1"
         "dwc_otg.lpm_enable=0"
-        "8250.nr_uarts=0"
-        "snd_bcm2835.enable_headphones=1"
-        "snd_bcm2835.enable_hdmi=1"
-        "bcm2711_fb.fbwidth=1280"
-        "bcm2711_fb.fbheight=720"
-        "bcm2711_fb.fbdepth=32"
-        "bcm2711_fb.fbswap=1"
-        "vc_mem.mem_base=0x3f000000"
-        "vc_mem.mem_size=0x3f600000"
-        "net.ifnames=0"
-        "modules-load=dwc2,g_ether"
+        "usb-storage.quirks=174c:55aa:u"
+
+        #dwc_otg.fiq_enable=1 dwc_otg.fiq_fsm_enable=0
+        #"dwc_otg.lpm_enable=0"
+        #"modules-load=dwc2,g_ether"
+
+        #"coherent_pool=1M"
+        #"8250.nr_uarts=0"
+        #"snd_bcm2835.enable_headphones=1"
+        #"snd_bcm2835.enable_hdmi=1"
+        #"bcm2711_fb.fbwidth=1280"
+        #"bcm2711_fb.fbheight=720"
+        #"bcm2711_fb.fbdepth=32"
+        #"bcm2711_fb.fbswap=1"
+        #"vc_mem.mem_base=0x3f000000"
+        #"vc_mem.mem_size=0x3f600000"
+        #"net.ifnames=0"
 
         #"cgroup_memory=1"
         #"cgroup_enable=memory"
