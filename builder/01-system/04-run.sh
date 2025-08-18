@@ -97,3 +97,14 @@ builder::on_chroot /build/rootfs <<-EOF
 systemctl enable NetworkManager.service
 systemctl enable rfkill-unblock.service
 EOF
+
+#
+# Disable wifi-check.sh
+#
+log::debug "Disable wifi-check in bash profile"
+
+builder::on_chroot /build/rootfs <<EOF
+if [ -e /etc/profile.d/wifi-check.sh ] ; then
+    mv /etc/profile.d/wifi-check.sh /etc/profile.d/wifi-check.sh.bak
+fi
+EOF

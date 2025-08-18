@@ -89,6 +89,16 @@ if [[ -e "/build/rootfs/etc/avahi/avahi-daemon.conf" ]]; then
     sed -i 's/^#\?publish-workstation=.*/publish-workstation=yes/' /build/rootfs/etc/avahi/avahi-daemon.conf
 fi
 
+
+#
+# Fix "blkmapd: open pipe file /run/rpc_pipefs/nfs/blocklayout failed: No such file or directory"
+#
+mkdir -p  /build/rootfs/etc/systemd/system/nfs-blkmap.service.d
+cat >/build/rootfs/etc/systemd/system/nfs-blkmap.service.d/fixpipe.conf <<EOF
+[Service]
+ExecStartPre=/usr/sbin/modprobe blocklayoutdriver
+EOF
+
 #
 # Disable services
 #

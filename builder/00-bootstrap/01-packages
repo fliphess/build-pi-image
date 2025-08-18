@@ -7,6 +7,8 @@ automake
 avahi-daemon
 bash-completion
 bc
+bind9-dnsutils
+bind9-host
 binutils
 binwalk
 bridge-utils
@@ -54,6 +56,7 @@ keyboard-configuration
 kms++-utils
 libffi-dev
 libmtp-runtime
+libnss-mdns
 libpam-chksshpwd
 libpcre2-dev
 libtool

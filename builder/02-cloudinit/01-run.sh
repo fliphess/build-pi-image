@@ -100,14 +100,6 @@ target::replace TARGET_TIMEZONE "${TARGET_TIMEZONE}" /build/rootfs/boot/firmware
 #
 target::replace TARGET_HOSTNAME "${TARGET_HOSTNAME}" /build/rootfs/boot/firmware/user-data
 
-#
-# Install cloud-init configuration
-#
-log::debug "Updating cloud-init configuration in /etc/cloud"
-
-install -m 644 files/cloud.cfg "/build/rootfs/etc/cloud/"
-install -m 644 files/cloud.cfg.d/* "/build/rootfs/etc/cloud/cloud.cfg.d/"
-install -m 644 files/cloud-init.service "/build/rootfs/lib/systemd/system/cloud-init.service"
 
 #
 # Generate password hash
@@ -117,22 +109,20 @@ log::debug "Updating cloud-init user accounts config"
 #
 # Get or set the password hash for the user account
 #
-TARGET_USER_PASSWORD_HASH="${TARGET_USER_PASSWORD_HASH:-"$(mkpasswd --method=SHA-512 --stdin <<< "${TARGET_USER_PASS}" )"}"
+TARGET_USER_PASSWORD_HASH="${TARGET_USER_PASSWORD_HASH:-"$(mkpasswd --method=SHA-512 --rounds=500000 --stdin <<< "${TARGET_USER_PASS}" )"}"
 
 #
 # Update user in cloud-init user config
 #
-target::replace TARGET_USER_NAME "${TARGET_USER_NAME}" "/build/rootfs/etc/cloud/cloud.cfg.d/41_system.cfg"
-target::replace TARGET_USER_PASSWORD_HASH "${TARGET_USER_PASSWORD_HASH}" "/build/rootfs/etc/cloud/cloud.cfg.d/41_system.cfg"
-target::replace TARGET_USER_SSH_PUBKEY "${TARGET_USER_SSH_PUBKEY}" "/build/rootfs/etc/cloud/cloud.cfg.d/41_system.cfg"
+target::replace TARGET_USER_NAME "${TARGET_USER_NAME}" /build/rootfs/boot/firmware/user-data
+target::replace TARGET_USER_PASSWORD_HASH "${TARGET_USER_PASSWORD_HASH}" /build/rootfs/boot/firmware/user-data
+target::replace TARGET_USER_SSH_PUBKEY "${TARGET_USER_SSH_PUBKEY}" /build/rootfs/boot/firmware/user-data
 
 #
-# Disable wifi-check.sh
+# Install cloud-init configuration
 #
-log::debug "Disable wifi-check in bash profile"
+log::debug "Updating cloud-init configuration in /etc/cloud"
 
-builder::on_chroot /build/rootfs <<EOF
-if [ -e /etc/profile.d/wifi-check.sh ] ; then
-    mv /etc/profile.d/wifi-check.sh /etc/profile.d/wifi-check.sh.bak
-fi
-EOF
+install -m 644 files/cloud.cfg /build/rootfs/etc/cloud/
+install -m 644 files/cloud.cfg.d/* /build/rootfs/etc/cloud/cloud.cfg.d/
+install -m 644 files/cloud-init.service /build/rootfs/lib/systemd/system/cloud-init.service
