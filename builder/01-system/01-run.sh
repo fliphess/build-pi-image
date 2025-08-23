@@ -74,15 +74,10 @@ usermod --pass='*' root
 EOF
 
 #
-# Configure storage settings for journald (lower writes)
-#
-log::debug "Configure journald"
-
-sed -i 's/^#\?Storage=.*/Storage=volatile/' /build/rootfs/etc/systemd/journald.conf
-
-#
 # Disable forward to syslog
 #
+mkdir -p /build/rootfs/etc/systemd/journald.conf.d
+
 cat >/build/rootfs/etc/systemd/journald.conf.d/030-no-syslog.conf <<EOF
 [Journal]
 ForwardToSyslog=no
@@ -101,6 +96,7 @@ fi
 # Fix bluetooth permissions
 #
 mkdir -p /build/rootfs/etc/systemd/system/bluetooth.service.d
+
 cat >/build/rootfs/etc/systemd/system/bluetooth.service.d/fixperms.conf <<EOF
 [Service]
 ConfigurationDirectoryMode=0755
@@ -110,6 +106,7 @@ EOF
 # Fix "blkmapd: open pipe file /run/rpc_pipefs/nfs/blocklayout failed: No such file or directory"
 #
 mkdir -p /build/rootfs/etc/systemd/system/nfs-blkmap.service.d
+
 cat >/build/rootfs/etc/systemd/system/nfs-blkmap.service.d/fixpipe.conf <<EOF
 [Service]
 ExecStartPre=/usr/sbin/modprobe blocklayoutdriver
@@ -127,6 +124,5 @@ log::debug "Disable unused common services"
 
 builder::on_chroot /build/rootfs <<EOF
 systemctl disable rsyslog.service
-systemctl disable rpcbind
 systemctl mask tmp.mount
 EOF

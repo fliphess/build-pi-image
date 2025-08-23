@@ -4,19 +4,19 @@
 
 # Fixes:
 - Test usb gadget on a real pi
-- Find out why usb gadget is crashing
-
 - Fix boot loop after upgrade to trixie in qemu
+
+# New:
+- Install Samba
+  - Configure fileshare
+  - Setup samba config
+  - Disable samba service by default (zero)
 
 ################################################################################
 # Build improvements                                                           #
 ################################################################################
 
-- Remove all global variables
-  - Create a mechanism to share variables in the library so only the defaults are set and overridden.
-
 - Create function to create a cache only stage
-- Allow using cache in apt-get update
 - Add --continue back to continue from an earlier stage without waiting
 
 
@@ -26,35 +26,52 @@
 
 - Add dotfiles, toolset and required packages in /home/flip
 
-- Setup syncthing
-  - 'deb https://apt.syncthing.net/ syncthing stable'
-
-- Install tailscale
-- Install codeserver
 - Share filesystem from syncthing -> Sync away to remote machine when possible
   (network up)
 
 - Configure pi to run samba with shared filesystem and syncthing for file offload
-- Install docker and configure for remote docker instance
-- Disable docker, codeserver, syncthing, samba etc by default
 
-- combine files in a rootfs dir like https://github.com/MichaIng/DietPi/tree/master
-- Steal some modules from: https://github.com/guysoft/CustomPiOS/tree/devel/src/modules/
+- Make docker rootless
+
 
 ################################################################################
 # Longterm                                                                     #
 ################################################################################
 
+
+## Separate data directory, readonly root filesystem
+
+- Create a third, ext4 partition on the iso called /data and resize to max disk
+- Use overlay for root fs
+- Make the second, root partition static
+- Mount / readonly
+- Move some writable directories to /data
+  - /var/log
+
 - Setup secure boot: https://github.com/raspberrypi/rpi-sb-provisioner
+
 - Setup packer for this repo: https://github.com/jsiebens/rpi-cloud-init
-
-https://gist.github.com/Jatapiaro/6a7c769a07911adc629e1604729d4c7a
-https://gist.github.com/jtpaasch/cb7da88c890a002ab3ae464ca98c7445
-
-## USB Gadget
-https://github.com/revalew/raspberry-pi-usb-gadget
-https://github.com/JonTheNiceGuy/rpirouter
-https://github.com/RPi-Distro/pi-gen/issues/810
 
 
 https://github.com/gitbls/sdm/tree/master
+
+- combine files in a rootfs dir like https://github.com/MichaIng/DietPi/tree/master
+- Steal some modules from: https://github.com/guysoft/CustomPiOS/tree/devel/src/modules/
+
+cloud-init schema --system --annotate
+
+git clone --depth=1 https://github.com/raspberrypi/linux
+
+
+Create a buildroot and build userland + kernel myself
+
+cd linux
+KERNEL=kernel8
+make ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- bcm2711_defconfig
+make -j4 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- Image modules dtbs
+
+sudo cp mnt/fat32/$KERNEL.img mnt/fat32/$KERNEL-backup.img
+sudo cp arch/arm64/boot/Image mnt/fat32/$KERNEL.img
+sudo cp arch/arm64/boot/dts/broadcom/*.dtb mnt/fat32/
+sudo cp arch/arm64/boot/dts/overlays/*.dtb* mnt/fat32/overlays/
+sudo cp arch/arm64/boot/dts/overlays/README mnt/fat32/overlays/

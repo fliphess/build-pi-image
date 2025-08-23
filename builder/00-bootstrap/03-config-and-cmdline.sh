@@ -38,7 +38,7 @@ declare -a cmdline=(
     "rootfstype=ext4"
     "fsck.repair=yes"
     "rootwait"
-    "splash"
+    "resize"
     "modules-load=dwc2"
     "cgroup_enable=cpuset"
     "cgroup_enable=memory"
@@ -47,7 +47,6 @@ declare -a cmdline=(
     "security=apparmor"
     "systemd.restore_state=0"
     "rfkill.default_state=1"
-    "init=/usr/lib/raspberrypi-sys-mods/firstboot"
 )
 
 printf "%s" "${cmdline[*]}" > /build/cmdline.txt

@@ -55,15 +55,15 @@ export TARGET_TIMEZONE
 
 # Configure an optional admin username to configure during the build.
 # Default: empty.
-export TARGET_ADMIN_NAME
+# export TARGET_ADMIN_NAME
 
 # Configure the password of the optional admin user
 # Default: empty.
-export TARGET_ADMIN_PASS
+# export TARGET_ADMIN_PASS
 
 # Configure the public ssh key for the user
 # Default: empty.
-export TARGET_ADMIN_SSH_PUBKEY
+# export TARGET_ADMIN_SSH_PUBKEY
 
 # Configure the username to configure during the build.
 # Default: pi.
@@ -93,3 +93,22 @@ export WPA_PASSWORD_ENCRYPTED
 
 # Configure the WIFI SSID to connect to connect to at boot
 export WPA_SSID
+
+# Configure a custom kernel version
+# Default: no
+export TARGET_BUILD_KERNEL=no
+export TARGET_BUILD_KERNEL_VERSION=
+
+# Build the custom kernel. Expects /build/linux to contain the kernel source
+# Default: no
+export CUSTOM_KERNEL_BUILD=no
+
+
+export INSTALL_TAILSCALE=yes
+export INSTALL_SYNCTHING=yes
+export INSTALL_DOTFILES=yes
+export INSTALL_CODESERVER=yes
+export INSTALL_SAMBA=yes
+
+
+export TARGET_BUILD_KERNEL_PATH=/build/linux

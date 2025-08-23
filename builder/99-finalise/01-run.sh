@@ -60,7 +60,6 @@ declare -a remove_files_and_directories=(
     /etc/subuid-
     /etc/subgid-
     /etc/ssh/ssh_host_*_key*
-    /etc/machine-id
     /var/cache/debconf/*-old
     /var/lib/dpkg/*-old
     /usr/share/icons/*/icon-theme.cache
@@ -72,6 +71,12 @@ declare -a remove_files_and_directories=(
 for filename in "${remove_files_and_directories[@]}"; do
     rm -rf "/build/rootfs/${filename}"
 done
+
+
+#
+# Set machine ID to uninitialized to signal firstboot
+#
+echo uninitialized >/build/rootfs/etc/machine-id
 
 #
 # Remove old log files

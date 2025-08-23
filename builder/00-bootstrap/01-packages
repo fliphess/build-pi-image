@@ -11,6 +11,7 @@ bind9-dnsutils
 bind9-host
 binutils
 binwalk
+bluez bluez-firmware
 bridge-utils
 build-essential
 busybox
@@ -26,10 +27,8 @@ debconf-utils
 direnv
 dnsmasq
 dosfstools
-dphys-swapfile
 ed
 ethtool
-fake-hwclock
 fbset
 file
 firmware-atheros
@@ -79,14 +78,12 @@ net-tools
 netcat-traditional
 netplan.io
 network-manager
-nfs-common
 ngrep
 nmap
 ntfs-3g
 p7zip
 parted
 pciutils
-pi-bluetooth
 pigz
 pkexec
 pkg-config
@@ -110,7 +107,8 @@ raspi-firmware
 raspi-utils
 rfkill
 rpi-eeprom
-rpi-eeprom-update
+rpi-loop-utils
+rpi-swap
 rpi-update
 rsync
 shellcheck

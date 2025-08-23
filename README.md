@@ -3,6 +3,8 @@
 This tool is heavily inspired and based on pi-gen, from which I used a lot of
 functionality.
 
+pi-gen is Copyright (c) 2015 Raspberry Pi (Trading) Ltd.
+
 Rather than having stages, we build only a single stage: Our own image.
 
 The image is build from modules, what used to be substages, containing a set of

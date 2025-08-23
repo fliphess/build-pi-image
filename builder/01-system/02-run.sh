@@ -15,9 +15,10 @@ source /config || exit 1
 #
 # Do console setup
 #
+
 log::debug "Setup console configuration"
 
-install -m 644 files/console-setup /build/rootfs/etc/default/
+sed -i 's/^FONTFACE=.*/FONTFACE=""/;s/^FONTSIZE=.*/FONTSIZE=""/' /build/rootfs/etc/default/console-setup
 
 #
 # Console settings
@@ -38,5 +39,5 @@ target::replace "PLACEHOLDER" "" /build/rootfs/etc/default/keyboard
 log::debug "Execute keyboard configuration"
 
 builder::on_chroot /build/rootfs <<EOF
-DEBIAN_FRONTEND=noninteractive dpkg-reconfigure keyboard-configuration
+DEBIAN_FRONTEND=noninteractive dpkg-reconfigure keyboard-configuration console-setup
 EOF

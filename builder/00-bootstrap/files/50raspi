@@ -1,4 +1,3 @@
-Acquire::PDiffs "0";
 Acquire::Languages "none";
 Acquire::Queue-Mode "access";
 Acquire::Check-Valid-Until "false";

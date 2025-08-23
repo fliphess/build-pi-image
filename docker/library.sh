@@ -96,11 +96,18 @@ function docker::build() {
     local tag="${1}"
     shift
 
-    chronic docker build \
-        --build-arg BASE_IMAGE="${image:-debian}" \
-        --build-arg BASE_TAG="${tag:-trixie}" \
-        --tag pi-builder \
-        --file "./docker/Dockerfile" .
+    local -a command_line=(
+        --build-arg BASE_IMAGE="${image}"
+        --build-arg BASE_TAG="${tag}"
+        --tag pi-builder
+        --file "./docker/Dockerfile"
+    )
+
+    if [[ -n "${APT_PROXY}" ]]; then
+        command_line+=(--build-arg APT_PROXY="${APT_PROXY:-}")
+    fi
+
+    chronic docker build "${command_line[@]}" .
 }
 
 export -f docker::build
@@ -126,6 +133,15 @@ export -f docker::remove
 #
 # Run the build pi image script in a docker container
 #
+
+function docker::run::raw() {
+    local cmd="${1}"
+    shift
+    local -a docker_cli=("${@}")
+
+    command docker run "${docker_cli[@]}" bash -e -o pipefail -c "${cmd}"
+}
+
 function docker::run() {
     local git_hash="${1}"
     shift
@@ -137,6 +153,7 @@ function docker::run() {
     shift
 
     local timestamp="$(date +%Y%m%d%H%S)"
+    local deploy_dir_full_path="$( realpath -s ./deploy || realpath ./deploy )"
 
     local -a docker_cli=(
         --name "${image_name}-${timestamp}"
@@ -146,18 +163,21 @@ function docker::run() {
         --hostname pi-builder
         --privileged
         --env "TARGET_GIT_HASH=${git_hash}"
-        --volume "${HOME}"/.cache/pi-builder:/cache:rw
-        --volume ./deploy:/deploy:rw
+        --volume "${HOME}/.cache/pi-builder:/cache:rw"
+        --volume "${deploy_dir_full_path}:/deploy:rw"
     )
 
     if [[ -n "${config_file}" ]]; then
         docker_cli+=(--volume "${config_file}":/config:ro)
     fi
 
+    # Add image name last ;)
+    docker_cli+=("${image_name}")
+
     #
     # Build the image in a container
     #
-    command docker run "${docker_cli[@]}" "${image_name}" bash -e -o pipefail -c "${cmd}"
+    docker::run::raw "${cmd}" "${docker_cli[@]}"
 }
 
 export -f docker::run

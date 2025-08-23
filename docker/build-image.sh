@@ -153,14 +153,14 @@ function builder::usage() {
       build-image.sh --config <config> <arguments>
 
     Options:
-     -c | --config         - Location of the config file to use
-                             (Default: No config)
+     -c | --config            - Location of the config file to use
+                                (Default: No config)
 
-     -g | --git-hash       - The git hash of the image to build
-                             (Default: retrieved from local repo)
+     -g | --git-hash          - The git hash of the image to build
+                                (Default: retrieved from local repo)
 
-     -q | --qemu           - Build a qemu image
-     -d | --debug          - Debug
+     -q | --qemu              - Build a qemu image
+     -d | --debug             - Debug
 
     Example:
       build-image.sh --all -c config
@@ -187,7 +187,6 @@ function builder::main() {
     # Define the default arguments
     local -a arguments=()
 
-    # Define the default config file
     local config_file=""
     local git_hash=""
     local -i qemu=0
@@ -213,7 +212,7 @@ function builder::main() {
             shift
             ;;
 
-        --qemu)
+        -q | --qemu)
             qemu=1
             ;;
 
@@ -274,6 +273,8 @@ function builder::main() {
     export WPA_COUNTRY="${WPA_COUNTRY:-}"
     export WPA_PASSWORD="${WPA_PASSWORD:-}"
     export WPA_SSID="${WPA_SSID:-}"
+
+    export CURL_ARGS=(--fail --silent --show-error --location)
 
     #
     # Check for the correct page size
