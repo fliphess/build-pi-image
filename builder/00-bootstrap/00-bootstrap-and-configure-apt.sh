@@ -33,7 +33,6 @@ fi
 # So we download the key, use it to install the package,
 # remove our temporary key and keep reusing the final one from the package...
 # It's inconvenient but so be it...
-#
 
 #
 # Setup apt sources
@@ -63,6 +62,7 @@ target::replace "RELEASE" "${TARGET_RELEASE}" /build/rootfs/etc/apt/sources.list
 # Configure raspi apt sources
 #
 log::debug "Setup raspberry specific source repositories"
+
 install -m 644 files/50raspi /build/rootfs/etc/apt/apt.conf.d/
 
 #
@@ -96,17 +96,9 @@ install -m 644 /build/raspberrypi.gpg /build/rootfs/etc/apt/keyrings/raspberrypi
 #
 # Add the other architecture
 #
-log::debug "Set architecture settings for apt and install keyring"
+log::debug "Configure apt and install keyring"
 
 builder::on_chroot /build/rootfs <<-\EOF
-ARCH="$(dpkg --print-architecture)"
-
-if [ "$ARCH" = "armhf" ]; then
-	dpkg --add-architecture arm64
-elif [ "$ARCH" = "arm64" ]; then
-	dpkg --add-architecture armhf
-fi
-
 apt-get --yes update
 apt-get --yes install raspberrypi-archive-keyring
 apt-get dist-upgrade --yes

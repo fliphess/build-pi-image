@@ -65,16 +65,9 @@ EOF
 log::debug "Enable SSH at boot"
 
 builder::on_chroot /build/rootfs <<EOF
-systemctl enable ssh
-systemctl enable regenerate_ssh_host_keys
+systemctl enable ssh.service
+systemctl enable sshd-keygen.service
 EOF
-
-#
-# Remove SSH host keys
-#
-
-log::debug "Remove SSH host keys"
-rm -f /build/rootfs/etc/ssh/ssh_host_*_key*
 
 #
 # Remove pi from sudoers

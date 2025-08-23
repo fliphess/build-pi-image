@@ -21,6 +21,7 @@ cmake
 colordiff
 console-setup
 curl
+dbus-user-session
 debconf-utils
 direnv
 dnsmasq
@@ -50,6 +51,7 @@ htop
 iftop
 initramfs-tools
 ipcalc
+iw
 jo
 jq
 keyboard-configuration
@@ -108,6 +110,7 @@ raspi-firmware
 raspi-utils
 rfkill
 rpi-eeprom
+rpi-eeprom-update
 rpi-update
 rsync
 shellcheck
@@ -121,7 +124,6 @@ systemd-timesyncd
 telnet
 tofrodos
 tree
-udisks2
 unzip
 usb-modeswitch
 usbutils

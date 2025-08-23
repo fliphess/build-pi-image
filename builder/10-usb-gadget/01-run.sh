@@ -62,9 +62,12 @@ target::replace 'Type=forking' "Type=forking\nRestart=on-failure\nRestartSec=3" 
 #
 # Add libcomposite
 #
-log::debug "Configure libcomposite"
+log::debug "Configure libcomposite and dwc2"
 
-echo libcomposite >>/build/rootfs/etc/modules
+{
+    echo libcomposite
+    echo dwc2
+} >>/build/rootfs/etc/modules
 
 #
 # Enable services

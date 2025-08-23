@@ -100,7 +100,6 @@ target::replace TARGET_TIMEZONE "${TARGET_TIMEZONE}" /build/rootfs/boot/firmware
 #
 target::replace TARGET_HOSTNAME "${TARGET_HOSTNAME}" /build/rootfs/boot/firmware/user-data
 
-
 #
 # Generate password hash
 #
@@ -109,7 +108,7 @@ log::debug "Updating cloud-init user accounts config"
 #
 # Get or set the password hash for the user account
 #
-TARGET_USER_PASSWORD_HASH="${TARGET_USER_PASSWORD_HASH:-"$(mkpasswd --method=SHA-512 --rounds=500000 --stdin <<< "${TARGET_USER_PASS}" )"}"
+TARGET_USER_PASSWORD_HASH="${TARGET_USER_PASSWORD_HASH:-"$(mkpasswd --method=SHA-512 --rounds=500000 --stdin <<<"${TARGET_USER_PASS}")"}"
 
 #
 # Update user in cloud-init user config

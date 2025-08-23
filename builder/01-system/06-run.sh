@@ -22,7 +22,7 @@ declare TARGET_ADMIN_SSH_PUBKEY="${TARGET_ADMIN_SSH_PUBKEY:-}"
 #
 # Bail out if not configured
 #
-if [[ -z "${TARGET_ADMIN_SSH_PUBKEY}" ]] || [[ -z "${TARGET_ADMIN_NAME}" ]] || [[ -z "${TARGET_ADMIN_PASS}" ]] ; then
+if [[ -z "${TARGET_ADMIN_SSH_PUBKEY}" ]] || [[ -z "${TARGET_ADMIN_NAME}" ]] || [[ -z "${TARGET_ADMIN_PASS}" ]]; then
     log::warning "Not creating admin user: TARGET_ADMIN_PASS, TARGET_ADMIN_NAME or TARGET_ADMIN_SSH_PUBKEY not set!"
     exit 0
 fi
@@ -50,7 +50,7 @@ log::debug "Setup and configure sudo for admin user account"
 if [[ -f /build/rootfs/etc/sudoers.d/010_pi-nopasswd ]]; then
     target::replace '^pi ' "${TARGET_ADMIN_NAME} " /build/rootfs/etc/sudoers.d/010_pi-nopasswd
 else
-    echo "${TARGET_ADMIN_NAME} ALL=(ALL) NOPASSWD: ALL" >> /build/rootfs/etc/sudoers.d/010_admin
+    echo "${TARGET_ADMIN_NAME} ALL=(ALL) NOPASSWD: ALL" >>/build/rootfs/etc/sudoers.d/010_admin
 fi
 
 #

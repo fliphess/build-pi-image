@@ -30,7 +30,29 @@ fi
 # Install cmdline.txt
 #
 log::debug "Installing cmdline.txt"
-install -m 644 files/cmdline.txt /build/rootfs/boot/firmware/
+
+declare -a cmdline=(
+    "console=serial0,115200"
+    "console=tty1"
+    "root=ROOTDEV"
+    "rootfstype=ext4"
+    "fsck.repair=yes"
+    "rootwait"
+    "splash"
+    "modules-load=dwc2"
+    "cgroup_enable=cpuset"
+    "cgroup_enable=memory"
+    "cgroup_memory=1"
+    "apparmor=1"
+    "security=apparmor"
+    "systemd.restore_state=0"
+    "rfkill.default_state=1"
+    "init=/usr/lib/raspberrypi-sys-mods/firstboot"
+)
+
+printf "%s" "${cmdline[*]}" > /build/cmdline.txt
+
+install -m 644 /build/cmdline.txt /build/rootfs/boot/firmware/
 
 #
 # Install config.txt

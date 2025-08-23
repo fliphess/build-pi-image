@@ -81,6 +81,14 @@ log::debug "Configure journald"
 sed -i 's/^#\?Storage=.*/Storage=volatile/' /build/rootfs/etc/systemd/journald.conf
 
 #
+# Disable forward to syslog
+#
+cat >/build/rootfs/etc/systemd/journald.conf.d/030-no-syslog.conf <<EOF
+[Journal]
+ForwardToSyslog=no
+EOF
+
+#
 # Configure avahi
 #
 if [[ -e "/build/rootfs/etc/avahi/avahi-daemon.conf" ]]; then
@@ -89,15 +97,28 @@ if [[ -e "/build/rootfs/etc/avahi/avahi-daemon.conf" ]]; then
     sed -i 's/^#\?publish-workstation=.*/publish-workstation=yes/' /build/rootfs/etc/avahi/avahi-daemon.conf
 fi
 
+#
+# Fix bluetooth permissions
+#
+mkdir -p /build/rootfs/etc/systemd/system/bluetooth.service.d
+cat >/build/rootfs/etc/systemd/system/bluetooth.service.d/fixperms.conf <<EOF
+[Service]
+ConfigurationDirectoryMode=0755
+EOF
 
 #
 # Fix "blkmapd: open pipe file /run/rpc_pipefs/nfs/blocklayout failed: No such file or directory"
 #
-mkdir -p  /build/rootfs/etc/systemd/system/nfs-blkmap.service.d
+mkdir -p /build/rootfs/etc/systemd/system/nfs-blkmap.service.d
 cat >/build/rootfs/etc/systemd/system/nfs-blkmap.service.d/fixpipe.conf <<EOF
 [Service]
 ExecStartPre=/usr/sbin/modprobe blocklayoutdriver
 EOF
+
+#
+# Fix error in udev alsa
+#
+install -m 644 files/90-alsa-restore.rules /build/rootfs/etc/udev/rules.d/
 
 #
 # Disable services
@@ -105,6 +126,7 @@ EOF
 log::debug "Disable unused common services"
 
 builder::on_chroot /build/rootfs <<EOF
+systemctl disable rsyslog.service
 systemctl disable rpcbind
 systemctl mask tmp.mount
 EOF
