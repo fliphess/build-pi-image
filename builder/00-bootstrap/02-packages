@@ -4,7 +4,9 @@ arping
 autoconf
 automake
 avahi-daemon
+bash
 bash-completion
+bat
 bc
 bind9-dnsutils
 bind9-host
@@ -21,6 +23,7 @@ cmake
 colordiff
 console-setup
 containerd.io
+coreutils
 curl
 dbus-user-session
 debconf-utils
@@ -36,7 +39,9 @@ dosfstools
 ed
 ethtool
 fbset
+figlet
 file
+findutils
 firmware-atheros
 firmware-brcm80211
 firmware-libertas
@@ -51,11 +56,13 @@ git
 gnupg
 gnupg2
 grc
+grep
 highlight
 htop
 iftop
 initramfs-tools
 ipcalc
+irssi
 iw
 jo
 jq
@@ -66,6 +73,7 @@ libmtp-runtime
 libnss-mdns
 libpam-chksshpwd
 libpcre2-dev
+libpq-dev
 libtool
 libyaml-dev
 links
@@ -87,6 +95,7 @@ network-manager
 ngrep
 nmap
 ntfs-3g
+openssl
 p7zip
 parted
 pciutils
@@ -95,6 +104,8 @@ pkexec
 pkg-config
 polkitd
 pre-commit
+prettyping
+procps
 progress
 psmisc
 psutils
@@ -111,6 +122,7 @@ raspberrypi-sys-mods
 raspi-config
 raspi-firmware
 raspi-utils
+rclone
 rfkill
 rpi-eeprom
 rpi-loop-utils

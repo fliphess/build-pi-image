@@ -41,6 +41,19 @@ log::debug "Installing sysctl config"
 install -v -m 644 files/sysctl.conf /build/rootfs/etc/sysctl.d/50-raspi.conf
 
 ################################################################################
+# Move homedirs to /data                                                       #
+################################################################################
+
+log::debug "Symlinking homedirs to /data"
+
+install -v -m 711 -d /build/rootfs/data/home
+
+mv /build/rootfs/home/* /build/rootfs/data/home/*
+rm -rf /build/rootfs/home
+
+ln -sf /data/home /build/rootfs/home
+
+################################################################################
 # Setup zram                                                                   #
 ################################################################################
 
@@ -109,7 +122,7 @@ fi
 
 mkdir -p /build/rootfs/etc/systemd/system/bluetooth.service.d
 
-cat >/build/rootfs/etc/systemd/system/bluetooth.service.d/fixperms.conf <<EOF
+cat >/build/rootfs/etc/systemd/system/bluetooth.service.d/override.conf <<EOF
 [Service]
 ConfigurationDirectoryMode=0755
 EOF

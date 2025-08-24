@@ -6,6 +6,14 @@
 - Test usb gadget on a real pi
 - Fix boot loop after upgrade to trixie in qemu
 
+- install homebrew
+
+- Create separate module for dotfilews
+- Add dotfiles, toolset and required packages in /home/flip
+
+- Create bindmount for /home to /data/home
+
+
 ################################################################################
 # Build improvements                                                           #
 ################################################################################
@@ -21,14 +29,11 @@ build
 # Stage 1: Personal optimizations                                              #
 ################################################################################
 
-- Add dotfiles, toolset and required packages in /home/flip through cloud-init
 
 - Share filesystem from syncthing -> Sync away to remote machine when possible
   (network up)
 
 - Configure pi to run samba with shared filesystem and syncthing for file offload
-
-- Make docker rootless
 
 Create easy startup utility for:
 - Start syncthing
@@ -40,7 +45,6 @@ Create easy startup utility for:
 ################################################################################
 # Longterm                                                                     #
 ################################################################################
-
 
 ## Separate data directory, readonly root filesystem
 - Create a third, ext4 partition on the iso called /data and resize to max disk
@@ -75,3 +79,7 @@ sudo cp arch/arm64/boot/Image mnt/fat32/$KERNEL.img
 sudo cp arch/arm64/boot/dts/broadcom/*.dtb mnt/fat32/
 sudo cp arch/arm64/boot/dts/overlays/*.dtb* mnt/fat32/overlays/
 sudo cp arch/arm64/boot/dts/overlays/README mnt/fat32/overlays/
+
+
+https://www.dzombak.com/blog/2024/03/running-a-raspberry-pi-with-a-read-only-root-filesystem/#migrate-to-ntp-instead-of-systemd-timesyncd
+https://www.dzombak.com/blog/2024/06/moving-fake-hwclock-to-a-separate-partition-on-a-read-only-raspberry-pi/

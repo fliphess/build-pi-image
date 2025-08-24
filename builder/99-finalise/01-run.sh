@@ -48,13 +48,20 @@ fi
 ################################################################################
 
 declare -a remove_files_and_directories=(
+    /boot/*-rpi-2712
+    /boot/*-rpi-v8
+
+    /root/.vnc/private.key
+
     /usr/bin/qemu-arm-static
-    /etc/network/interfaces.dpkg-old
+    /usr/share/icons/*/icon-theme.cache
+
     /etc/apt/sources.list~
     /etc/apt/sources.list
     /etc/apt/keyrings/raspberrypi.pgp
     /etc/apt/trusted.gpg
     /etc/apt/trusted.gpg~
+    /etc/network/interfaces.dpkg-old
     /etc/passwd-
     /etc/group-
     /etc/shadow-
@@ -62,12 +69,11 @@ declare -a remove_files_and_directories=(
     /etc/subuid-
     /etc/subgid-
     /etc/ssh/ssh_host_*_key*
+    /etc/vnc/updateid
+
     /var/cache/debconf/*-old
     /var/lib/dpkg/*-old
-    /usr/share/icons/*/icon-theme.cache
     /var/lib/dbus/machine-id
-    /root/.vnc/private.key
-    /etc/vnc/updateid
 )
 
 for filename in "${remove_files_and_directories[@]}"; do

@@ -49,4 +49,4 @@ otg_mode=1
 max_usb_current=1
 dtoverlay=dwc2,dr_mode=peripheral
 dtparam=act_led_trigger=actpwr
-gpu_mem=1
+gpu_mem=32

@@ -83,6 +83,7 @@ declare -a disabled=(
     systemd-networkd-wait-online.service
     systemd-networkd-wait-online@.service
     NetworkManager-wait-online.service
+    regenerate_ssh_host_keys.service
 )
 
 for service in "${disabled[@]}"; do
