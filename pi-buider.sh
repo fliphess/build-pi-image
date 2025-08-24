@@ -66,7 +66,7 @@ function main::build_image() {
 
     # Form the build command we run inside the container
     local build_command=(
-        "dpkg-reconfigure qemu-user-static"
+        dpkg-reconfigure qemu-user-static
         "&&"
         "(mount binfmt_misc -t binfmt_misc /proc/sys/fs/binfmt_misc || true)"
         "&&"
@@ -112,13 +112,15 @@ function main::build_image() {
 ################################################################################
 
 function main::build_container() {
-    local base_image="${1}"
+    local image="${1}"
+    shift
+    local tag="${1}"
     shift
 
     log::info "Building docker container builder"
 
     # Build the pi-builder container
-    if ! docker::build "${base_image}"; then
+    if ! docker::build "${image}" "${tag}"; then
         log::error "Container build failed"
         return 1
     fi
@@ -174,33 +176,33 @@ function main::usage() {
       ${script} --config <config> --<action> <arguments>
 
     Script functionality:
-      --build              - Build the raspberry pi image
-      --build-container    - Build the container environment
-      --shell              - Run a shell in the container environment
+      --build                   - Build the raspberry pi image
+      --build-container         - Build the container environment
+      --shell                   - Run a shell in the container environment
 
-      -r | --qemu-run      - Run an already build image using qemu
-      -a | --all           - Build the container and then the image
+      -r | --qemu-run           - Run an already build image using qemu
+      -a | --all                - Build the container and then the image
 
     Options:
-     -c | --config         - Location of the config file to use
-                             (Default: No config)
+      -c | --config             - Location of the config file to use
+                                  (Default: No config)
 
-     -n | --image-name     - The name of the image file to build
-                             (Default: pi-builder)
+      -n | --image-name         - The name of the image file to build
+                                  (Default: pi-builder)
 
-     -g | --git-hash       - The git hash of the image to build
-                             (Default: retrieved from local repo)
+      -g | --git-hash           - The git hash of the image to build
+                                  (Default: retrieved from local repo)
 
-     -b | --base-image     - The base image to build in
-                             (Default: debian:trixie)
+      -b | --base-image         - The base image to build in
+                                  (Default: debian:trixie)
 
-     -q | --qemu           - Build a qemu image instead of a raspberry hw image
-                             (Default: disabled)
+      -q | --qemu               - Build a qemu image instead of a raspberry hw image
+                                  (Default: disabled)
 
-     -i | --qemu-image     - Run this already build image in qemu
+      -i | --qemu-image         - Run this already build image in qemu
 
-     -h | --help           - Show this help menu
-     --debug               - Verbose debug output
+      -h | --help               - Show this help menu
+      --debug                   - Verbose debug output
 
 
     Example:
@@ -228,7 +230,6 @@ function main::usage() {
 
       # Start the qemu runner
       \$ ${script} --qemu-run --qemu-image deploy/raspberry64-qemu.img.gz
-
 EOF
 
     exit 0
@@ -246,7 +247,9 @@ function main() {
     # Define the default arguments
     local -a arguments=()
 
-    local base_image="debian:trixie"
+    local base_image=debian
+    local base_tag=trixie
+
     local image_name="pi-builder"
 
     # Define the default config file
@@ -265,12 +268,12 @@ function main() {
     # Parse command line arguments
     while [[ "${1:-}" != "" ]]; do
         case "${1}" in
-        -h | --help)
-            main::usage
-            ;;
-
         --debug)
             set -x
+            ;;
+
+        -h | --help)
+            main::usage
             ;;
 
         --build)
@@ -306,6 +309,11 @@ function main() {
 
         -b | --base-image)
             base_image="${2:-}"
+            shift
+            ;;
+
+        -t | --tag)
+            base_tag="${2:-}"
             shift
             ;;
 
@@ -354,6 +362,7 @@ function main() {
         main::usage
     fi
 
+    # Check QEMU arguments
     if [[ "${qemu_run}" -eq 1 ]] && { [[ -z "${qemu_image}" ]] || [[ ! -f "${qemu_image}" ]]; }; then
         log::error "Cannot use --qemu-run without an existing image! Use: --qemu-image"
         main::usage
@@ -399,7 +408,7 @@ function main() {
 
     # Build container on request
     if [[ "${build_container}" -eq 1 ]]; then
-        if ! main::build_container "${base_image}"; then
+        if ! main::build_container "${base_image}" "${base_tag}"; then
             return 1
         fi
     fi

@@ -12,15 +12,13 @@ source library.sh || exit 1
 # shellcheck source=/dev/null
 source /config || exit 1
 
-#
 # Placeholder variables
-#
-# Set rootfs and bootfs location
 declare TARGET_ARCH="${TARGET_ARCH:-arm64}"
 
-#
-# Install yq
-#
+################################################################################
+# Install yq                                                                   #
+################################################################################
+
 log::debug "Installing YQ utility"
 
 curl_args=(--fail --silent --show-error --location)
@@ -32,3 +30,7 @@ curl "${curl_args[@]}" \
     "https://github.com/mikefarah/yq/releases/download/${YQ}/yq_linux_${TARGET_ARCH}"
 
 install -m 755 /tmp/yq /build/rootfs/usr/local/bin/yq
+
+################################################################################
+#                                                                              #
+################################################################################

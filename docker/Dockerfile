@@ -1,56 +1,76 @@
-ARG BASE_IMAGE=debian:trixie
-FROM ${BASE_IMAGE}
+ARG BASE_IMAGE=debian
+ARG BASE_TAG=trixie
+
+FROM ${BASE_IMAGE}:${BASE_TAG}
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 ENV DEBIAN_FRONTEND=noninteractive
 
+ARG APT_PROXY
+
+# hadolint ignore=DL3008
 RUN true \
+ && if [[ -n "${APT_PROXY}" ]] ; then echo "Acquire::http::Proxy \"${APT_PROXY}\";" > /etc/apt/apt.conf.d/01proxy ; fi \
  && apt-get -y update \
  && apt-get -y install --no-install-recommends \
-      arch-test=*        \
-      bc=*               \
-      binfmt-support=*   \
-      bmap-tools=*       \
-      ca-certificates=*  \
-      coreutils=*        \
-      curl=*             \
-      debootstrap=*      \
-      dosfstools=*       \
-      e2fsprogs=*        \
-      fdisk=*            \
-      file=*             \
-      gettext-base=*     \
-      git=*              \
-      gpg=*              \
-      grep=*             \
-      jq=*               \
-      kmod=*             \
-      less=*             \
-      libarchive-tools=* \
-      libcap2-bin=*      \
-      moreutils=*        \
-      parted=*           \
-      pigz=*             \
-      procps=*           \
-      psmisc=*           \
-      qemu-user-static=* \
-      quilt=*            \
-      rsync=*            \
-      udev=*             \
-      vim=*              \
-      wpasupplicant=*    \
-      whois=*            \
-      xxd=*              \
-      xz-utils=*         \
-      zerofree=*         \
-      zip=*              \
-      zstd=*             \
+      arch-test=*                  \
+      bc=*                         \
+      binfmt-support=*             \
+      bison=*                      \
+      bmap-tools=*                 \
+      ca-certificates=*            \
+      coreutils=*                  \
+      crossbuild-essential-arm64=* \
+      crossbuild-essential-armhf=* \
+      curl=*                       \
+      debootstrap=*                \
+      device-tree-compiler=*       \
+      dosfstools=*                 \
+      e2fsprogs=*                  \
+      fdisk=*                      \
+      file=*                       \
+      flex=*                       \
+      g++=*                        \
+      gcc=*                        \
+      gettext-base=*               \
+      git=*                        \
+      gpg=*                        \
+      grep=*                       \
+      jq=*                         \
+      kmod=*                       \
+      less=*                       \
+      libarchive-tools=*           \
+      libc6-dev=*                  \
+      libcap2-bin=*                \
+      libgmp3-dev=*                \
+      libmpc-dev=*                 \
+      libncurses-dev=*             \
+      libssl-dev=*                 \
+      make=*                       \
+      moreutils=*                  \
+      parted=*                     \
+      pigz=*                       \
+      procps=*                     \
+      psmisc=*                     \
+      python3-git=*                \
+      python3-ply=*                \
+      qemu-user-static=*           \
+      quilt=*                      \
+      rsync=*                      \
+      udev=*                       \
+      vim=*                        \
+      whois=*                      \
+      wpasupplicant=*              \
+      xxd=*                        \
+      xz-utils=*                   \
+      zerofree=*                   \
+      zip=*                        \
+      zstd=*                       \
  \
- && rm -rf /var/lib/apt/lists/*
+ && rm -rf /var/lib/apt/lists/* /etc/apt/apt.conf.d/01proxy
 
 COPY . /work/
 COPY --chmod=0755 --chown=0:0 ./docker/build-image.sh ./docker/library.sh /usr/local/bin/
 COPY --chmod=0644 --chown=0:0 ./docker/remove-comments.sed /etc/remove-comments.sed
-COPY --chmod=0640 --chown=0:0 ./docker/raspberrypi.gpg /etc/raspberrypi.gpg
 
 ## Install syft
 RUN curl -sSfL https://raw.githubusercontent.com/anchore/syft/main/install.sh | sh -s -- -b /usr/local/bin

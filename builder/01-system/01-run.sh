@@ -12,41 +12,49 @@ source library.sh || exit 1
 # shellcheck source=/dev/null
 source /config || exit 1
 
-#
-# Install /etc/fstab
-#
+################################################################################
+# Install /etc/fstab                                                           #
+################################################################################
+
 log::debug "Installing /etc/fstab"
 install -v -m 644 files/fstab /build/rootfs/etc/fstab
 
-#
-# Link /proc/mounts to /etc/mtab
-#
+################################################################################
+# Link /proc/mounts to /etc/mtab                                               #
+################################################################################
+
 log::debug "Installing /etc/mtab"
 ln -nsf /proc/mounts /build/rootfs/etc/mtab
 
-#
-# Install /etc/motd
-#
+################################################################################
+# Install /etc/motd                                                            #
+################################################################################
+
 log::debug "Installing /etc/motd"
 install -v -m 644 files/motd /build/rootfs/etc/
 
-#
-# Installing sysctl config
-#
+################################################################################
+# Installing sysctl config                                                     #
+################################################################################
+
 log::debug "Installing sysctl config"
 install -v -m 644 files/sysctl.conf /build/rootfs/etc/sysctl.d/50-raspi.conf
 
-#
-# Setup zram
-#
+################################################################################
+# Setup zram                                                                   #
+################################################################################
+
 if [[ "${ENABLE_ZRAM:-0}" == "1" ]]; then
     log::debug "Configuring zRam"
+
     install -v -m 644 files/zram.default /build/rootfs/etc/default/zramswap
 
     builder::on_chroot /build/rootfs <<EOF
 systemctl enable zramswap
 EOF
 else
+    log::debug "Disabling zramswap"#
+
     builder::on_chroot /build/rootfs <<EOF
 systemctl disable zramswap
 systemctl mask zramswap
@@ -54,18 +62,19 @@ EOF
 
 fi
 
-#
-# Udev
-#
+################################################################################
+# Udev                                                                         #
+################################################################################
+
 if [[ "${*}" =~ --qemu ]]; then
     log::debug "Setup udev for qemu"
 
     install -m 644 files/90-qemu.rules /build/rootfs/etc/udev/rules.d/
 fi
 
-#
-# Lock root account
-#
+################################################################################
+# Lock root account                                                            #
+################################################################################
 
 log::debug "Lock the root account and make passwordless"
 
@@ -73,28 +82,68 @@ builder::on_chroot /build/rootfs <<EOF
 usermod --pass='*' root
 EOF
 
-#
-# Configure storage settings for journald (lower writes)
-#
-log::debug "Configure journald"
+################################################################################
+# Disable forward to syslog                                                    #
+################################################################################
 
-sed -i 's/^#\?Storage=.*/Storage=volatile/' /build/rootfs/etc/systemd/journald.conf
+mkdir -p /build/rootfs/etc/systemd/journald.conf.d
 
-#
-# Configure avahi
-#
+cat >/build/rootfs/etc/systemd/journald.conf.d/030-no-syslog.conf <<EOF
+[Journal]
+ForwardToSyslog=no
+EOF
+
+################################################################################
+# Configure avahi                                                              #
+################################################################################
+
 if [[ -e "/build/rootfs/etc/avahi/avahi-daemon.conf" ]]; then
     log::debug "Configure avahi daemon"
 
     sed -i 's/^#\?publish-workstation=.*/publish-workstation=yes/' /build/rootfs/etc/avahi/avahi-daemon.conf
 fi
 
-#
-# Disable services
-#
+################################################################################
+# Fix bluetooth permissions                                                    #
+################################################################################
+
+mkdir -p /build/rootfs/etc/systemd/system/bluetooth.service.d
+
+cat >/build/rootfs/etc/systemd/system/bluetooth.service.d/fixperms.conf <<EOF
+[Service]
+ConfigurationDirectoryMode=0755
+EOF
+
+################################################################################
+# Fix "blkmapd:                                                                #
+# open pipe file /run/rpc_pipefs/nfs/blocklayout failed:                       #
+# No such file or directory"                                                   #
+################################################################################
+
+mkdir -p /build/rootfs/etc/systemd/system/nfs-blkmap.service.d
+
+cat >/build/rootfs/etc/systemd/system/nfs-blkmap.service.d/fixpipe.conf <<EOF
+[Service]
+ExecStartPre=/usr/sbin/modprobe blocklayoutdriver
+EOF
+
+################################################################################
+# Fix error in udev alsa                                                       #
+################################################################################
+
+install -m 644 files/90-alsa-restore.rules /build/rootfs/etc/udev/rules.d/
+
+################################################################################
+# Disable services                                                             #
+################################################################################
+
 log::debug "Disable unused common services"
 
 builder::on_chroot /build/rootfs <<EOF
-systemctl disable rpcbind
+systemctl mask rsyslog.service
 systemctl mask tmp.mount
 EOF
+
+################################################################################
+#                                                                              #
+################################################################################

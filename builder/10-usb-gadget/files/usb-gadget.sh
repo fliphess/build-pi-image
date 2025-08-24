@@ -9,12 +9,13 @@ echo 0x1d6b >idVendor  # Linux Foundation
 echo 0x0104 >idProduct # Multifunction Composite Gadget
 echo 0x0103 >bcdDevice # v1.0.3
 echo 0x0320 >bcdUSB    # USB2
+
 echo 2 >bDeviceClass
 mkdir -p strings/0x409
 
-echo "fedcba9876543213" >strings/0x409/serialnumber
+echo "deadbeef00115599" >strings/0x409/serialnumber
 echo "Flip Hess" >strings/0x409/manufacturer
-echo "Pi USB Device" >strings/0x409/product
+echo "PiGadget USB Device" >strings/0x409/product
 
 mkdir -p configs/c.1/strings/0x409
 
@@ -58,7 +59,8 @@ ln -s configs/c.2 os_desc
 
 udevadm settle -t 5 || :
 
-ls /sys/class/udc >UDC
+name="$(ls /sys/class/udc)"
+echo "${name}" >UDC
 
 sleep 5
 

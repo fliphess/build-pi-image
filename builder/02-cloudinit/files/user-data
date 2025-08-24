@@ -24,31 +24,32 @@ locale: "en_US.UTF-8"
 # when a 'default' entry is found it will reference the 'default_user'
 # from the distro configuration specified below
 users:
-  - default
+  - name: "TARGET_USER_NAME"
+    lock_passwd: false
+    hashed_passwd: "TARGET_USER_PASSWORD_HASH"
+    gecos: Raspbian
+    groups:
+      - adm
+      - audio
+      - cdrom
+      - dialout
+      - games
+      - gpio
+      - i2c
+      - input
+      - netdev
+      - pi
+      - plugdev
+      - smbgroup
+      - spi
+      - sudo
+      - users
+      - video
+    sudo:
+      - "ALL=(ALL) NOPASSWD: ALL"
+    shell: /bin/bash
+    ssh_authorized_keys:
+      - "TARGET_USER_SSH_PUBKEY"
 
 chpasswd:
   expire: true
-
-system_info:
-  # This will affect which distro class gets used
-  distro: debian
-
-  # Other config here will be given to the distro class and/or path classes
-  paths:
-    cloud_dir: /var/lib/cloud/
-    templates_dir: /etc/cloud/templates/
-
-  # Default user name + that default users groups (if added/used)
-  default_user:
-    name: TARGET_USER_NAME
-    lock_passwd: false
-    passwd: TARGET_USER_PASSWORD_HASH
-    gecos: Raspbian
-    groups: [pi adm dialout cdrom sudo audio video plugdev games users input netdev spi i2c gpio]
-    sudo:
-    - "ALL=(ALL) NOPASSWD: ALL"
-    shell: /bin/bash
-    ssh_authorized_keys:
-    - "TARGET_USER_SSH_PUBKEY"
-
-  ssh_svcname: ssh

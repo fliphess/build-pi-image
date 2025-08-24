@@ -19,22 +19,44 @@ source /config || exit 1
 # Set the destination image file
 declare image_file=/build/image.img
 
-#
-# Retrieve image id from image file
-#
-IMGID="$(dd if="${image_file}" skip=440 bs=1 count=4 2>/dev/null | xxd -e | cut -f 2 -d' ')"
+################################################################################
+# Retrieve image id from image file                                            #
+################################################################################
 
-# Set partition UIID
+log::debug "Getting image id from mounted image file"
+
+IMGID="$(
+    dd if="${image_file}" skip=440 bs=1 count=4 2>/dev/null |
+        xxd -e |
+        cut -f 2 -d' '
+)"
+
+################################################################################
+# Set partition UIID                                                           #
+################################################################################
+
+log::debug "Setting partition uuids for filesystems"
+
 BOOT_PARTUUID="${IMGID}-01"
 ROOT_PARTUUID="${IMGID}-02"
 
-#
-# Update fstab with image id settings for both partitions
-#
+################################################################################
+# Update fstab with image id settings for both partitions                      #
+################################################################################
+
+log::debug "Update fstab file with image id settings for both partitions"
+
 target::replace "BOOTDEV" "PARTUUID=${BOOT_PARTUUID}" "/build/image/etc/fstab"
 target::replace "ROOTDEV" "PARTUUID=${ROOT_PARTUUID}" "/build/image/etc/fstab"
 
-#
-# Update cmdline with the ROOT partition
-#
+################################################################################
+# Update cmdline with the ROOT partition                                       #
+################################################################################
+
+log::debug "Update cmdline.txt with the root partition"
+
 target::replace "ROOTDEV" "PARTUUID=${ROOT_PARTUUID}" "/build/image/boot/firmware/cmdline.txt"
+
+################################################################################
+#                                                                              #
+################################################################################

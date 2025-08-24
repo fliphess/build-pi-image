@@ -8,6 +8,10 @@
 # User configuration
 #
 
+#export TARGET_ADMIN_NAME=admin
+#export TARGET_ADMIN_PASS=adminpassword
+#export TARGET_ADMIN_SSH_PUBKEY="ssh-ed25519 YADDAYADDA"
+
 export TARGET_USER_NAME=pi
 export TARGET_USER_PASS=raspberry
 export TARGET_USER_SSH_PUBKEY="ssh-ed25519 ABCD1234"
