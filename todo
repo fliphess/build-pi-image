@@ -6,25 +6,22 @@
 - Test usb gadget on a real pi
 - Fix boot loop after upgrade to trixie in qemu
 
-# New:
-- Install Samba
-  - Configure fileshare
-  - Setup samba config
-  - Disable samba service by default (zero)
-
 ################################################################################
 # Build improvements                                                           #
 ################################################################################
 
 - Create function to create a cache only stage
 - Add --continue back to continue from an earlier stage without waiting
+- Isolate bootstrap and package install + image creation (last step) from the
+build
+- Allow a way to build of an already bootstrapped build
 
 
 ################################################################################
 # Stage 1: Personal optimizations                                              #
 ################################################################################
 
-- Add dotfiles, toolset and required packages in /home/flip
+- Add dotfiles, toolset and required packages in /home/flip through cloud-init
 
 - Share filesystem from syncthing -> Sync away to remote machine when possible
   (network up)
@@ -33,6 +30,12 @@
 
 - Make docker rootless
 
+Create easy startup utility for:
+- Start syncthing
+- Start samba
+- Start codeserver
+- Sync files from and to pi
+- Etc
 
 ################################################################################
 # Longterm                                                                     #
@@ -40,20 +43,16 @@
 
 
 ## Separate data directory, readonly root filesystem
-
 - Create a third, ext4 partition on the iso called /data and resize to max disk
-- Use overlay for root fs
-- Make the second, root partition static
-- Mount / readonly
-- Move some writable directories to /data
-  - /var/log
+  - Use overlay for root fs
+  - Make the second, root partition static
+  - Mount / readonly
+  - Move some writable directories to /data
 
 - Setup secure boot: https://github.com/raspberrypi/rpi-sb-provisioner
 
 - Setup packer for this repo: https://github.com/jsiebens/rpi-cloud-init
 
-
-https://github.com/gitbls/sdm/tree/master
 
 - combine files in a rootfs dir like https://github.com/MichaIng/DietPi/tree/master
 - Steal some modules from: https://github.com/guysoft/CustomPiOS/tree/devel/src/modules/
@@ -62,6 +61,7 @@ cloud-init schema --system --annotate
 
 git clone --depth=1 https://github.com/raspberrypi/linux
 
+https://github.com/gitbls/sdm/tree/master
 
 Create a buildroot and build userland + kernel myself
 

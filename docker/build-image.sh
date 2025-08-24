@@ -135,6 +135,7 @@ EOF
     done
 
     popd >/dev/null
+
     log::info "End ${subdirectory}"
 }
 
@@ -273,8 +274,6 @@ function builder::main() {
     export WPA_COUNTRY="${WPA_COUNTRY:-}"
     export WPA_PASSWORD="${WPA_PASSWORD:-}"
     export WPA_SSID="${WPA_SSID:-}"
-
-    export CURL_ARGS=(--fail --silent --show-error --location)
 
     #
     # Check for the correct page size

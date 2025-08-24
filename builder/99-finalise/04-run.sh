@@ -19,13 +19,31 @@ source library.sh || exit 1
 # shellcheck source=/dev/null
 source /config || exit 1
 
-# Get a timestamp for the image output
+# Placeholders for global variables
+declare TARGET_ARCH="${TARGET_ARCH:-}"
+declare TARGET_RELEASE="${TARGET_RELEASE:-}"
+declare TARGET_USER_NAME="${TARGET_USER_NAME:-}"
+
+################################################################################
+# Get a timestamp for the image output                                         #
+################################################################################
+
+log::debug "Generate timestamp for image file"
+
 declare timestamp="$(date +%Y-%m-%d-%H%M%S)"
 
-# Set the destination image file
+################################################################################
+# Set the destination image file                                               #
+################################################################################
+
+log::debug "Set the destination image file"
+
 declare image_file=/build/image.img
 
-# Set the output files
+################################################################################
+# Set the output files                                                         #
+################################################################################
+
 if [[ "${*}" =~ --qemu ]]; then
     log::debug "QEMU is enabled, appending -qemu to image filename"
 
@@ -34,31 +52,39 @@ else
     declare deploy_name="debian-raspberry-pi-${TARGET_RELEASE}-${TARGET_ARCH}-pi-builder-${timestamp}.img.gz"
 fi
 
-# Set more output artifacts
+################################################################################
+# Set more output artifacts                                                    #
+################################################################################
+
+log::debug "Determine output artifacts locations"
+
 declare deploy_image_file="/deploy/${deploy_name}"
 declare deploy_image_info="/deploy/${deploy_name/.gz/.info}"
 declare deploy_image_sbom="/deploy/${deploy_name/.gz/.sbom.xz}"
 declare deploy_image_bmap="/deploy/${deploy_name/.gz/.bmap}"
 
-#
-# Placeholders for global variables
-#
-declare TARGET_ARCH="${TARGET_ARCH:-}"
-declare TARGET_RELEASE="${TARGET_RELEASE:-}"
-declare TARGET_USER_NAME="${TARGET_USER_NAME:-}"
+################################################################################
+# Re-enable initramfs updates                                                  #
+################################################################################
 
-#
-# Re-enable initramfs updates
-#
+log::debug "Re-enable initramfs updates"
+
 if [[ -f /build/image/etc/initramfs-tools/update-initramfs.conf ]]; then
-    sed -i 's/^update_initramfs=.*/update_initramfs=yes/' /build/image/etc/initramfs-tools/update-initramfs.conf
-    sed -i 's/^MODULES=.*/MODULES=most/' /build/image/etc/initramfs-tools/initramfs.conf
-    sed -i 's/^BUSYBOX=.*/BUSYBOX=y/' /build/image/etc/initramfs-tools/initramfs.conf
+
+    sed -i 's/^update_initramfs=.*/update_initramfs=yes/' \
+        /build/image/etc/initramfs-tools/update-initramfs.conf
+
+    sed -i 's/^MODULES=.*/MODULES=most/' \
+        /build/image/etc/initramfs-tools/initramfs.conf
+
+    sed -i 's/^BUSYBOX=.*/BUSYBOX=y/' \
+        /build/image/etc/initramfs-tools/initramfs.conf
 fi
 
-#
-# Rebuild initramfs
-#
+################################################################################
+# Rebuild initramfs                                                            #
+################################################################################
+
 log::debug "Updating initramfs"
 
 builder::on_chroot /build/image <<-EOF
@@ -68,27 +94,24 @@ builder::on_chroot /build/image <<-EOF
         hardlink -t /usr/share/doc
     fi
 
-    if [ -f /usr/lib/systemd/system/apt-listchanges.service ]; then
-        python3 -m apt_listchanges.populate_database --profile apt
-        systemctl disable apt-listchanges.timer
-    fi
-
     install -m 755 -o systemd-timesync -g systemd-timesync -d /var/lib/systemd/timesync/clock
     install -m 644 -o systemd-timesync -g systemd-timesync /dev/null /var/lib/systemd/timesync/clock
 EOF
 
-#
-# Move ld.so.preload back
-#
+################################################################################
+# Move ld.so.preload back                                                      #
+################################################################################
+
 if [[ ! "${*}" =~ --qemu ]]; then
     if [[ -e /build/image/etc/ld.so.preload.disabled ]]; then
         mv /build/image/etc/ld.so.preload.disabled /build/image/etc/ld.so.preload
     fi
 fi
 
-#
-# Create /etc/rpi-issue
-#
+################################################################################
+# Create /etc/rpi-issue                                                        #
+################################################################################
+
 log::debug "Generating /etc/rpi-issue"
 
 builder::update_issue /build/image
@@ -130,14 +153,31 @@ fi
 
 ROOT_DEV="$(awk "\$2 == \"/build/image\" {print \$1}" /etc/mtab)"
 
+################################################################################
+# Unmount root filesystem                                                      #
+################################################################################
+
 log::debug "Unmounting root filesystem"
+
 builder::unmount /build/image
 
-log::debug "Making root filesystem sparse"
+################################################################################
+# Make root filesystem sparse: Remove trailing zero's                          #
+################################################################################
+
+log::debug "Making image root filesystem sparse: Remove trailing zero's"
 zerofree "${ROOT_DEV}"
+
+################################################################################
+# Ummount image file                                                           #
+################################################################################
 
 log::debug "Unmounting image file"
 builder::unmount_image "${image_file}"
+
+################################################################################
+#  Create bmap file                                                            #
+################################################################################
 
 if hash bmaptool 2>/dev/null; then
     log::debug "Creating BMAP file"
@@ -145,9 +185,9 @@ if hash bmaptool 2>/dev/null; then
     bmaptool create -o /build/image.bmap "${image_file}"
 fi
 
-#
-# Compress the image file
-#
+################################################################################
+# Compress the image file                                                      #
+################################################################################
 
 log::debug "Compressing image file"
 
@@ -159,9 +199,9 @@ pigz \
 
 log::info "IMAGE file is: ${deploy_image_file}"
 
-#
-#  Copy SBOM in place
-#
+################################################################################
+#  Copy SBOM in place                                                          #
+################################################################################
 
 if [[ -f /build/image.sbom ]]; then
     xz -c /build/image.sbom >"${deploy_image_sbom}"
@@ -169,9 +209,9 @@ if [[ -f /build/image.sbom ]]; then
     log::info "SBOM file is: ${deploy_image_sbom}"
 fi
 
-#
-# Copy BMAP file in place
-#
+################################################################################
+# Copy BMAP file in place                                                      #
+################################################################################
 
 if [[ -f /build/image.bmap ]]; then
     cp /build/image.bmap "${deploy_image_bmap}"
@@ -179,9 +219,9 @@ if [[ -f /build/image.bmap ]]; then
     log::info "BMAP file is: ${deploy_image_bmap}"
 fi
 
-#
-# Copy info file in place
-#
+################################################################################
+# Copy info file in place                                                      #
+################################################################################
 
 if [[ -f /build/image.info ]]; then
     cp /build/image.info "${deploy_image_info}"
@@ -189,4 +229,6 @@ if [[ -f /build/image.info ]]; then
     log::info "INFO file is: ${deploy_image_info}"
 fi
 
-log::info "All done!"
+################################################################################
+#                                                                              #
+################################################################################

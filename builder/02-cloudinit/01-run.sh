@@ -12,10 +12,7 @@ source library.sh || exit 1
 # shellcheck source=/dev/null
 source /config || exit 1
 
-#
 # Placeholder variables
-#
-
 declare TARGET_ARCH="${TARGET_ARCH:-}"
 declare TARGET_DISABLE_CLOUDINIT="${TARGET_DISABLE_CLOUDINIT:-0}"
 declare TARGET_DIST_NAME="${TARGET_DIST_NAME:-}"
@@ -33,9 +30,10 @@ declare WPA_SSID="${WPA_SSID:-}"
 declare WPA_PASSWORD="${WPA_PASSWORD:-}"
 declare WPA_PASSWORD_ENCRYPTED="${WPA_PASSWORD_ENCRYPTED:-}"
 
-#
-# Disable cloud-init if disabled in config
-#
+################################################################################
+# Disable cloud-init if disabled in config                                     #
+################################################################################
+
 if [[ "${TARGET_DISABLE_CLOUDINIT}" == "1" ]]; then
     touch "/build/rootfs/etc/cloud/cloud-init.disabled"
     exit 0
@@ -43,9 +41,9 @@ fi
 
 log::debug "Configuring cloud-init"
 
-#
-# If configured: Set wifi password
-#
+################################################################################
+# If configured: Set wifi password                                             #
+################################################################################
 
 if [[ -n "${WPA_COUNTRY}" ]] &&
     [[ -n "${WPA_SSID}" ]] &&
@@ -75,9 +73,10 @@ if [[ -n "${WPA_COUNTRY}" ]] &&
     target::replace WPA_COUNTRY "${WPA_COUNTRY}" /build/rootfs/boot/firmware/network-config
 fi
 
-#
-# Install cloud-init data files
-#
+################################################################################
+# Install cloud-init data files                                                #
+################################################################################
+
 log::debug "Installing and updating variables in user-data and meta-data"
 
 install -m 700 files/user-data /build/rootfs/boot/firmware/
@@ -90,38 +89,45 @@ target::replace TARGET_DIST_REPO "${TARGET_DIST_REPO}" /build/rootfs/boot/firmwa
 target::replace TARGET_HOSTNAME "${TARGET_HOSTNAME}" /build/rootfs/boot/firmware/meta-data
 target::replace TARGET_TIMEZONE "${TARGET_TIMEZONE}" /build/rootfs/boot/firmware/meta-data
 
-#
-# Set timezone
-#
+################################################################################
+# Set timezone                                                                 #
+################################################################################
+
 target::replace TARGET_TIMEZONE "${TARGET_TIMEZONE}" /build/rootfs/boot/firmware/user-data
 
-#
-# Set hostname
-#
+################################################################################
+# Set hostname                                                                 #
+################################################################################
+
 target::replace TARGET_HOSTNAME "${TARGET_HOSTNAME}" /build/rootfs/boot/firmware/user-data
 
-#
-# Generate password hash
-#
+################################################################################
+# Generate password hash                                                       #
+################################################################################
+
 log::debug "Updating cloud-init user accounts config"
 
-#
 # Get or set the password hash for the user account
-#
 TARGET_USER_PASSWORD_HASH="${TARGET_USER_PASSWORD_HASH:-"$(mkpasswd --method=SHA-512 --rounds=500000 --stdin <<<"${TARGET_USER_PASS}")"}"
 
-#
-# Update user in cloud-init user config
-#
+################################################################################
+# Update user in cloud-init user config                                        #
+################################################################################
+
 target::replace TARGET_USER_NAME "${TARGET_USER_NAME}" /build/rootfs/boot/firmware/user-data
 target::replace TARGET_USER_PASSWORD_HASH "${TARGET_USER_PASSWORD_HASH}" /build/rootfs/boot/firmware/user-data
 target::replace TARGET_USER_SSH_PUBKEY "${TARGET_USER_SSH_PUBKEY}" /build/rootfs/boot/firmware/user-data
 
-#
-# Install cloud-init configuration
-#
+################################################################################
+# Install cloud-init configuration                                             #
+################################################################################
+
 log::debug "Updating cloud-init configuration in /etc/cloud"
 
 install -m 644 files/cloud.cfg /build/rootfs/etc/cloud/
 install -m 644 files/cloud.cfg.d/* /build/rootfs/etc/cloud/cloud.cfg.d/
 install -m 644 files/cloud-init.service /build/rootfs/lib/systemd/system/cloud-init.service
+
+################################################################################
+#                                                                              #
+################################################################################

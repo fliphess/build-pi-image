@@ -12,18 +12,20 @@ source library.sh || exit 1
 # shellcheck source=/dev/null
 source /config || exit 1
 
-#
+################################################################################
 # Configure initramfs-tools
-#
+################################################################################
+
 if [[ -f /build/rootfs/etc/initramfs-tools/update-initramfs.conf ]]; then
     log::debug "Tuning initramfs"
 
     sed -i 's/^update_initramfs=.*/update_initramfs=no/' /build/rootfs/etc/initramfs-tools/update-initramfs.conf
 fi
 
-#
-# Configure kernel-img
-#
+################################################################################
+# Configure kernel-img                                                         #
+################################################################################
+
 if [[ ! -f /build/rootfs/etc/kernel-img.conf ]]; then
     log::debug "Tuning kernel settings"
 
@@ -31,3 +33,7 @@ if [[ ! -f /build/rootfs/etc/kernel-img.conf ]]; then
 fi
 
 rm -f /build/rootfs/{vmlinuz,initrd.img}*
+
+################################################################################
+#                                                                              #
+################################################################################

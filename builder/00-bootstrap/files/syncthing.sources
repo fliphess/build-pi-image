@@ -2,4 +2,4 @@ Types: deb
 URIs: https://apt.syncthing.net/
 Suites: syncthing
 Components: stable-v2
-Signed-By: /etc/apt/keyrings/syncthing-archive-keyring.gpg
+Signed-By: /usr/share/keyrings/syncthing-archive-keyring.gpg

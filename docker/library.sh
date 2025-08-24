@@ -153,7 +153,7 @@ function docker::run() {
     shift
 
     local timestamp="$(date +%Y%m%d%H%S)"
-    local deploy_dir_full_path="$( realpath -s ./deploy || realpath ./deploy )"
+    local deploy_dir_full_path="$(realpath -s ./deploy || realpath ./deploy)"
 
     local -a docker_cli=(
         --name "${image_name}-${timestamp}"

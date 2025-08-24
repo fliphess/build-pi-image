@@ -322,7 +322,6 @@ function main() {
             shift
             ;;
 
-
         -q | --qemu)
             qemu=1
             ;;
@@ -444,6 +443,5 @@ function main() {
     return 0
 
 }
-
 
 main "${@}"

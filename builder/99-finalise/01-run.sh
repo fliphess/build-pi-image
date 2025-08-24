@@ -12,39 +12,41 @@ source library.sh || exit 1
 # shellcheck source=/dev/null
 source /config || exit 1
 
-#
-# Remove apt cacher configuration
-#
+################################################################################
+# Remove apt cacher configuration                                              #
+################################################################################
 
 log::debug "Removing apt-cacher configuration"
 rm -f /build/rootfs/etc/apt/apt.conf.d/51cache
 
-#
-# Remove temporary apt sources file
-#
+################################################################################
+# Remove temporary apt sources file                                            #
+################################################################################
 
 log::debug "Removing temporary apt repositories"
 rm -f /build/rootfs/etc/apt/sources.list.d/00-temp.list
 
-#
-# Remove apt lists files
-#
+################################################################################
+# Remove apt lists files                                                       #
+################################################################################
 
 log::debug "Removing leftover apt lists and caches"
 find /build/rootfs/var/lib/apt/lists/ -type f -delete
 
-#
-# Disable ld.so.preload
-#
+################################################################################
+# Disable ld.so.preload                                                        #
+################################################################################
+
 if [[ -e /build/rootfs/etc/ld.so.preload ]]; then
     log::debug "Disabling LD preload configuration"
 
     mv /build/rootfs/etc/ld.so.preload /build/rootfs/etc/ld.so.preload.disabled
 fi
 
-#
-# Remove leftover files
-#
+################################################################################
+# Remove leftover files                                                        #
+################################################################################
+
 declare -a remove_files_and_directories=(
     /usr/bin/qemu-arm-static
     /etc/network/interfaces.dpkg-old
@@ -72,13 +74,18 @@ for filename in "${remove_files_and_directories[@]}"; do
     rm -rf "/build/rootfs/${filename}"
 done
 
-
-#
+################################################################################
 # Set machine ID to uninitialized to signal firstboot
-#
+################################################################################
+
 echo uninitialized >/build/rootfs/etc/machine-id
 
-#
+################################################################################
 # Remove old log files
-#
+################################################################################
+
 find /build/rootfs/var/log/ -type f -exec cp /dev/null {} \;
+
+################################################################################
+#                                                                              #
+################################################################################

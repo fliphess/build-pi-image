@@ -29,21 +29,22 @@ users:
     hashed_passwd: "TARGET_USER_PASSWORD_HASH"
     gecos: Raspbian
     groups:
-      - pi
       - adm
-      - dialout
-      - cdrom
-      - sudo
       - audio
-      - video
-      - plugdev
+      - cdrom
+      - dialout
       - games
-      - users
+      - gpio
+      - i2c
       - input
       - netdev
+      - pi
+      - plugdev
+      - smbgroup
       - spi
-      - i2c
-      - gpio
+      - sudo
+      - users
+      - video
     sudo:
       - "ALL=(ALL) NOPASSWD: ALL"
     shell: /bin/bash

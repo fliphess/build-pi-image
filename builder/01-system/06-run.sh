@@ -12,24 +12,26 @@ source library.sh || exit 1
 # shellcheck source=/dev/null
 source /config || exit 1
 
-#
 # Placeholder variables
-#
 declare TARGET_ADMIN_NAME="${TARGET_ADMIN_NAME:-}"
 declare TARGET_ADMIN_PASS="${TARGET_ADMIN_PASS:-}"
 declare TARGET_ADMIN_SSH_PUBKEY="${TARGET_ADMIN_SSH_PUBKEY:-}"
 
-#
-# Bail out if not configured
-#
-if [[ -z "${TARGET_ADMIN_SSH_PUBKEY}" ]] || [[ -z "${TARGET_ADMIN_NAME}" ]] || [[ -z "${TARGET_ADMIN_PASS}" ]]; then
+################################################################################
+# Bail out if not configured                                                   #
+################################################################################
+
+if [[ -z "${TARGET_ADMIN_SSH_PUBKEY}" ]] ||
+    [[ -z "${TARGET_ADMIN_NAME}" ]] ||
+    [[ -z "${TARGET_ADMIN_PASS}" ]]; then
     log::warning "Not creating admin user: TARGET_ADMIN_PASS, TARGET_ADMIN_NAME or TARGET_ADMIN_SSH_PUBKEY not set!"
     exit 0
 fi
 
-#
-# Create user account and set passwords
-#
+################################################################################
+# Create user account and set passwords                                        #
+################################################################################
+
 log::debug "Create user account and set passwords"
 
 builder::on_chroot /build/rootfs <<EOF
@@ -42,24 +44,27 @@ if [ -n "${TARGET_ADMIN_PASS}" ]; then
 fi
 EOF
 
-#
-# Configure sudo
-#
+################################################################################
+# Configure sudo                                                               #
+################################################################################
+
 log::debug "Setup and configure sudo for admin user account"
 
 if [[ -f /build/rootfs/etc/sudoers.d/010_pi-nopasswd ]]; then
-    target::replace '^pi ' "${TARGET_ADMIN_NAME} " /build/rootfs/etc/sudoers.d/010_pi-nopasswd
+    target::replace '^pi ' "${TARGET_ADMIN_NAME} " \
+        /build/rootfs/etc/sudoers.d/010_pi-nopasswd
 else
     echo "${TARGET_ADMIN_NAME} ALL=(ALL) NOPASSWD: ALL" >>/build/rootfs/etc/sudoers.d/010_admin
 fi
 
-#
-# Add admin user to groups
-#
+################################################################################
+# Add admin user to groups                                                     #
+################################################################################
+
 log::debug "Adding admin user to groups"
 
 builder::on_chroot /build/rootfs <<EOF
-for GRP in input spi i2c gpio; do
+for GRP in input spi i2c gpio smbgroup pi; do
    groupadd -f -r "\$GRP"
 done
 
@@ -68,9 +73,10 @@ for GRP in adm dialout cdrom audio users sudo video games plugdev input gpio spi
 done
 EOF
 
-#
-# Setup SSH
-#
+################################################################################
+# Setup SSH                                                                    #
+################################################################################
+
 log::debug "Setup SSH for main user"
 
 if [[ -n "${TARGET_ADMIN_SSH_PUBKEY}" ]]; then
@@ -81,3 +87,7 @@ if [[ -n "${TARGET_ADMIN_SSH_PUBKEY}" ]]; then
 
     chmod 0600 "/build/rootfs/home/${TARGET_ADMIN_NAME}/.ssh/authorized_keys"
 fi
+
+################################################################################
+#                                                                              #
+################################################################################
