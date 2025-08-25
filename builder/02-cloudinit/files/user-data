@@ -53,3 +53,11 @@ users:
 
 chpasswd:
   expire: true
+
+runcmd:
+  - ufw allow 22/tcp
+  - ufw allow 22000/tcp
+  - ufw allow in on  br0
+  - ufw allow in out br0
+  - ufw default deny
+  - ufw enable

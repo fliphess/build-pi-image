@@ -40,30 +40,6 @@ install -v -m 644 files/motd /build/rootfs/etc/
 log::debug "Installing sysctl config"
 install -v -m 644 files/sysctl.conf /build/rootfs/etc/sysctl.d/50-raspi.conf
 
-################################################################################
-# Move homedirs to /data                                                       #
-################################################################################
-
-log::debug "Move homedirs to /data"
-
-install -v -m 711 -d /build/rootfs/data/home
-
-if compgen -G "/build/rootfs/home/*" > /dev/null; then
-    mv -f /build/rootfs/home/* /build/rootfs/data/home/
-fi
-
-ln -sf /data/home /home
-
-install -v -m 644 files/home.mount \
-    /build/rootfs/etc/systemd/system/home.mount
-
-install -v -m 644 files/home.automount \
-    /build/rootfs/etc/systemd/system/home.automount
-
-builder::on_chroot /build/rootfs <<-EOF
-    systemctl enable home.mount
-    systemctl enable home.automount
-EOF
 
 ################################################################################
 # Setup zram                                                                   #
@@ -106,6 +82,19 @@ log::debug "Lock the root account and make passwordless"
 builder::on_chroot /build/rootfs <<EOF
 usermod --pass='*' root
 EOF
+
+################################################################################
+# Create groups                                                                #
+################################################################################
+
+log::debug "Creating group"
+
+builder::on_chroot /build/rootfs <<EOF
+for group in input spi i2c gpio; do
+    groupadd -f -r "\$group"
+done
+EOF
+
 
 ################################################################################
 # Disable forward to syslog                                                    #
