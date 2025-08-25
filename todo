@@ -6,12 +6,8 @@
 - Test usb gadget on a real pi
 - Fix boot loop after upgrade to trixie in qemu
 
-- install homebrew
-
-- Create separate module for dotfilews
+- Create separate module for dotfiles (cli util)
 - Add dotfiles, toolset and required packages in /home/flip
-
-- Create bindmount for /home to /data/home
 
 
 ################################################################################
@@ -20,15 +16,13 @@
 
 - Create function to create a cache only stage
 - Add --continue back to continue from an earlier stage without waiting
-- Isolate bootstrap and package install + image creation (last step) from the
-build
+- Isolate bootstrap and package install + image creation (last step) from the build
 - Allow a way to build of an already bootstrapped build
 
 
 ################################################################################
 # Stage 1: Personal optimizations                                              #
 ################################################################################
-
 
 - Share filesystem from syncthing -> Sync away to remote machine when possible
   (network up)
@@ -54,9 +48,7 @@ Create easy startup utility for:
   - Move some writable directories to /data
 
 - Setup secure boot: https://github.com/raspberrypi/rpi-sb-provisioner
-
 - Setup packer for this repo: https://github.com/jsiebens/rpi-cloud-init
-
 
 - combine files in a rootfs dir like https://github.com/MichaIng/DietPi/tree/master
 - Steal some modules from: https://github.com/guysoft/CustomPiOS/tree/devel/src/modules/
@@ -66,8 +58,6 @@ cloud-init schema --system --annotate
 git clone --depth=1 https://github.com/raspberrypi/linux
 
 https://github.com/gitbls/sdm/tree/master
-
-Create a buildroot and build userland + kernel myself
 
 cd linux
 KERNEL=kernel8
@@ -79,7 +69,6 @@ sudo cp arch/arm64/boot/Image mnt/fat32/$KERNEL.img
 sudo cp arch/arm64/boot/dts/broadcom/*.dtb mnt/fat32/
 sudo cp arch/arm64/boot/dts/overlays/*.dtb* mnt/fat32/overlays/
 sudo cp arch/arm64/boot/dts/overlays/README mnt/fat32/overlays/
-
 
 https://www.dzombak.com/blog/2024/03/running-a-raspberry-pi-with-a-read-only-root-filesystem/#migrate-to-ntp-instead-of-systemd-timesyncd
 https://www.dzombak.com/blog/2024/06/moving-fake-hwclock-to-a-separate-partition-on-a-read-only-raspberry-pi/

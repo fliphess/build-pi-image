@@ -1,0 +1,14 @@
+[Unit]
+DefaultDependencies=no
+Requires=remote-fs-pre.target
+After=remote-fs-pre.target
+Wants=multi-user.target
+Conflicts=umount.target
+
+[Automount]
+Where=/home
+DirectoryMode=0755
+TimeoutIdleSec=0
+
+[Install]
+WantedBy=remote-fs.target

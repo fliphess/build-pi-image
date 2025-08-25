@@ -44,14 +44,21 @@ install -v -m 644 files/sysctl.conf /build/rootfs/etc/sysctl.d/50-raspi.conf
 # Move homedirs to /data                                                       #
 ################################################################################
 
-log::debug "Symlinking homedirs to /data"
+log::debug "Move homedirs to /data"
 
 install -v -m 711 -d /build/rootfs/data/home
-
 mv /build/rootfs/home/* /build/rootfs/data/home/*
-rm -rf /build/rootfs/home
 
-ln -sf /data/home /build/rootfs/home
+install -v -m 644 files/home.mount \
+    /build/rootfs/etc/systemd/system/home.mount
+
+install -v -m 644 files/home.automount \
+    /build/rootfs/etc/systemd/system/home.mount
+
+builder::on_chroot /build/rootfs <<-EOF
+    systemctl enable home.mount
+    systemctl enable home.automount
+EOF
 
 ################################################################################
 # Setup zram                                                                   #
@@ -62,15 +69,15 @@ if [[ "${ENABLE_ZRAM:-0}" == "1" ]]; then
 
     install -v -m 644 files/zram.default /build/rootfs/etc/default/zramswap
 
-    builder::on_chroot /build/rootfs <<EOF
-systemctl enable zramswap
+    builder::on_chroot /build/rootfs <<-EOF
+    systemctl enable zramswap.service
 EOF
 else
-    log::debug "Disabling zramswap"#
+    log::debug "Disabling zramswap"
 
-    builder::on_chroot /build/rootfs <<EOF
-systemctl disable zramswap
-systemctl mask zramswap
+    builder::on_chroot /build/rootfs <<-EOF
+    systemctl disable zramswap.service
+    systemctl mask zramswap.service
 EOF
 
 fi
@@ -99,6 +106,8 @@ EOF
 # Disable forward to syslog                                                    #
 ################################################################################
 
+log::debug "Disable forward logging from journald to syslog"
+
 mkdir -p /build/rootfs/etc/systemd/journald.conf.d
 
 cat >/build/rootfs/etc/systemd/journald.conf.d/030-no-syslog.conf <<EOF
@@ -110,6 +119,8 @@ EOF
 # Configure avahi                                                              #
 ################################################################################
 
+log::debug "Configuring avahi daemon"
+
 if [[ -e "/build/rootfs/etc/avahi/avahi-daemon.conf" ]]; then
     log::debug "Configure avahi daemon"
 
@@ -119,6 +130,8 @@ fi
 ################################################################################
 # Fix bluetooth permissions                                                    #
 ################################################################################
+
+log::debug "Fixing bluetooth configuration directory file permissions"
 
 mkdir -p /build/rootfs/etc/systemd/system/bluetooth.service.d
 
@@ -133,6 +146,8 @@ EOF
 # No such file or directory"                                                   #
 ################################################################################
 
+log::debug "Fixing blkmap service"
+
 mkdir -p /build/rootfs/etc/systemd/system/nfs-blkmap.service.d
 
 cat >/build/rootfs/etc/systemd/system/nfs-blkmap.service.d/fixpipe.conf <<EOF
@@ -143,6 +158,8 @@ EOF
 ################################################################################
 # Fix error in udev alsa                                                       #
 ################################################################################
+
+log::debug "Fixing alsa udev rules"
 
 install -m 644 files/90-alsa-restore.rules /build/rootfs/etc/udev/rules.d/
 

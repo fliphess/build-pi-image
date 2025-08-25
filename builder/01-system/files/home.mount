@@ -1,0 +1,15 @@
+[Unit]
+Description=Bind mount /home
+
+[Mount]
+What=/data/home
+Where=/home
+Type=none
+Options=bind
+
+SloppyOptions=on
+DirectoryMode=0711
+TimeoutSec=0
+
+[Install]
+WantedBy=remote-fs.target

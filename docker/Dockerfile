@@ -6,6 +6,7 @@ SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 ENV DEBIAN_FRONTEND=noninteractive
 
 ARG APT_PROXY
+ARG RASPI_KERNEL_VERSION=rpi-6.17.y
 
 # hadolint ignore=DL3008
 RUN true \
@@ -66,7 +67,8 @@ RUN true \
       zip=*                        \
       zstd=*                       \
  \
- && rm -rf /var/lib/apt/lists/* /etc/apt/apt.conf.d/01proxy
+ && rm -rf /var/lib/apt/lists/* /etc/apt/apt.conf.d/01proxy \
+ && git clone --branch "${RASPI_KERNEL_VERSION}" --single-branch --depth=1 https://github.com/raspberrypi/linux /usr/src/linux
 
 COPY . /work/
 COPY --chmod=0755 --chown=0:0 ./docker/build-image.sh ./docker/library.sh /usr/local/bin/
