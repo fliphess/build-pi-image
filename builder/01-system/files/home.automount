@@ -1,14 +1,15 @@
 [Unit]
 DefaultDependencies=no
-Requires=remote-fs-pre.target
-After=remote-fs-pre.target
-Wants=multi-user.target
+Description=Automount /home from /data/home
+
+Requires=local-fs.target rsync-home.service
+After=local-fs.target rsync-home.service
 Conflicts=umount.target
 
 [Automount]
 Where=/home
+TimeoutIdleSec=30
 DirectoryMode=0755
-TimeoutIdleSec=0
 
 [Install]
-WantedBy=remote-fs.target
+WantedBy=multi-user.target

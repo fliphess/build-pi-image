@@ -48,6 +48,7 @@ RUN true \
       libssl-dev=*                 \
       make=*                       \
       moreutils=*                  \
+      ncdu=*                       \
       parted=*                     \
       pigz=*                       \
       procps=*                     \

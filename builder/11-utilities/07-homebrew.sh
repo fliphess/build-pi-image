@@ -38,8 +38,6 @@ install -v -m 755 /build/homebrew.sh /build/rootfs/usr/src/homebrew/
 builder::on_chroot /build/rootfs <<-EOF
     export PATH="/home/linuxbrew/.linuxbrew/bin:\${PATH}"
     yes | bash /usr/src/homebrew/homebrew.sh
-    brew analytics off
-    brew cleanup --prune=all
 EOF
 
 # Remove bypass

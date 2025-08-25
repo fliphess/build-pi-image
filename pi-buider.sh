@@ -29,18 +29,25 @@ function main::shell() {
     shift
     local image_name="${1}"
     shift
+    local shell_exec="${1}"
+    shift
 
     local -a run_command=(
         /bin/bash
     )
 
-    log::info "Opening shell in container image"
-
     if [[ -n "${config_file}" ]] && [[ -f "${config_file}" ]]; then
         run_command+=(--rcfile "/config")
     fi
 
-    docker::run "${git_hash}" "${config_file}" "${image_name}" "${run_command[@]}"
+    log::info "Opening shell in container image"
+
+    if [[ "${shell_exec}" -eq 1 ]]; then
+        local running="$(docker ps --filter=name=pi-builder -q)"
+        docker exec -ti "${running}" "${run_command[@]}"
+    else
+        docker::run "${git_hash}" "${config_file}" "${image_name}" "${run_command[@]}"
+    fi
 }
 
 ################################################################################
@@ -258,6 +265,7 @@ function main() {
 
     local -i build=0
     local -i shell=0
+    local -i shell_exec=0
     local -i build_container=0
     local -i cleanup=0
 
@@ -282,6 +290,11 @@ function main() {
 
         --shell)
             shell=1
+            ;;
+
+        --exec)
+            shell=1
+            shell_exec=1
             ;;
 
         --build-container)
@@ -430,7 +443,8 @@ function main() {
         if ! main::shell \
             "${git_hash}" \
             "${config_file}" \
-            "${image_name}"; then
+            "${image_name}" \
+            "${shell_exec}"; then
             return 1
         fi
 

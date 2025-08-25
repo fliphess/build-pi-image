@@ -1,5 +1,7 @@
 [Unit]
-Description=Bind mount /home
+Description=Mount /data/home to /home
+Requires=local-fs.target rsync-home.service
+After=local-fs.target rsync-home.service
 
 [Mount]
 What=/data/home
@@ -7,9 +9,5 @@ Where=/home
 Type=none
 Options=bind
 
-SloppyOptions=on
-DirectoryMode=0711
-TimeoutSec=0
-
 [Install]
-WantedBy=remote-fs.target
+WantedBy=multi-user.target
