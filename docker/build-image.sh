@@ -53,7 +53,7 @@ function builder::submodule() {
         if [[ -f "${i}-debconf" ]]; then
             log::info "Begin ${subdirectory}/${i}-debconf"
             builder::on_chroot /build/rootfs <<EOF
-debconf-set-selections --verbose <<SELEOF
+debconf-set-selections <<SELEOF
 $(cat "${i}-debconf" || true)
 SELEOF
 EOF
@@ -69,7 +69,7 @@ EOF
 
             if [[ -n "${packages}" ]]; then
                 builder::on_chroot /build/rootfs <<EOF
-apt-get -o Acquire::Retries=3 install --no-install-recommends -y ${packages}
+apt-get -qq -o Acquire::Retries=3 install --no-install-recommends -y ${packages}
 EOF
             fi
             log::info "End ${subdirectory}/${i}-packages"

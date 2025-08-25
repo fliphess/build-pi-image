@@ -47,13 +47,18 @@ install -v -m 644 files/sysctl.conf /build/rootfs/etc/sysctl.d/50-raspi.conf
 log::debug "Move homedirs to /data"
 
 install -v -m 711 -d /build/rootfs/data/home
-mv /build/rootfs/home/* /build/rootfs/data/home/*
+
+if compgen -G "/build/rootfs/home/*" > /dev/null; then
+    mv -f /build/rootfs/home/* /build/rootfs/data/home/
+fi
+
+ln -sf /data/home /home
 
 install -v -m 644 files/home.mount \
     /build/rootfs/etc/systemd/system/home.mount
 
 install -v -m 644 files/home.automount \
-    /build/rootfs/etc/systemd/system/home.mount
+    /build/rootfs/etc/systemd/system/home.automount
 
 builder::on_chroot /build/rootfs <<-EOF
     systemctl enable home.mount

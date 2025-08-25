@@ -4,7 +4,6 @@ arping
 autoconf
 automake
 avahi-daemon
-bash
 bash-completion
 bat
 bc
@@ -23,7 +22,6 @@ cmake
 colordiff
 console-setup
 containerd.io
-coreutils
 curl
 dbus-user-session
 debconf-utils
@@ -41,7 +39,6 @@ ethtool
 fbset
 figlet
 file
-findutils
 firmware-atheros
 firmware-brcm80211
 firmware-libertas
@@ -56,7 +53,6 @@ git
 gnupg
 gnupg2
 grc
-grep
 highlight
 htop
 iftop
@@ -95,7 +91,6 @@ network-manager
 ngrep
 nmap
 ntfs-3g
-openssl
 p7zip
 parted
 pciutils
@@ -105,7 +100,6 @@ pkg-config
 polkitd
 pre-commit
 prettyping
-procps
 progress
 psmisc
 psutils
@@ -116,7 +110,6 @@ python3-toml
 python3-venv
 python3-virtualenv
 python3-virtualenvwrapper
-raspberrypi-archive-keyring
 raspberrypi-net-mods
 raspberrypi-sys-mods
 raspi-config
