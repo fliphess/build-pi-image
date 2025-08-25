@@ -163,7 +163,7 @@ install -m 644 /build/docker-archive-keyring.gpg \
 # Docker sources                                                               #
 ################################################################################
 
-log::debug "Setup syncthing sources file"
+log::debug "Setup docker sources file"
 
 install -m 644 files/docker.sources /build/rootfs/etc/apt/sources.list.d/
 
@@ -180,9 +180,9 @@ log::debug "Configure apt and install keyring"
 
 builder::on_chroot /build/rootfs <<-\EOF
 export DEBIAN_FRONTEND=noninteractive
-apt-get --yes update --allow-releaseinfo-change
-apt-get --yes install raspberrypi-archive-keyring
-apt-get dist-upgrade --yes
+apt-get -qq --yes update --allow-releaseinfo-change
+apt-get -qq --yes install raspberrypi-archive-keyring
+apt-get -qq --yes dist-upgrade
 EOF
 
 ################################################################################
