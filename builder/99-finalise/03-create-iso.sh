@@ -104,20 +104,12 @@ parted --script "${image_file}" unit B mkpart primary ext4 "${ROOT_PART_START}s"
 parted --script "${image_file}" unit B mkpart primary ext4 "${DATA_PART_START}s" "${DATA_PART_END}s"
 
 ################################################################################
-# Create loop device                                                           #
-################################################################################
-
-log::debug "Creating loop device..."
-
-if ! LOOP_DEV="$(builder::create_loopdev "${image_file}")"; then
-    exit::error "Failed to create loopdev from ${image_file}"
-fi
-
-################################################################################
 # Create a filesystem inside the image loop device                             #
 ################################################################################
 
 log::debug "Creating a filesystem inside our image loop device"
+
+LOOP_DEV="$(builder::get_ready_loopdev)"
 
 BOOT_DEV="${LOOP_DEV}p1"
 ROOT_DEV="${LOOP_DEV}p2"

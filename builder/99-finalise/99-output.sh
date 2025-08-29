@@ -25,13 +25,6 @@ log::debug "Retrieve timestamp for image file"
 
 declare timestamp="$(</build/rootfs/etc/build-time)"
 
-################################################################################
-# Set the destination image file                                               #
-################################################################################
-
-log::debug "Set the destination image file"
-
-declare image_file=/build/image.img
 
 ################################################################################
 # Set the output files                                                         #
@@ -64,7 +57,7 @@ log::debug "Compressing image file"
 
 pigz \
     --force -9 \
-    "${image_file}" \
+    /build/image.img \
     --stdout \
     >"${deploy_image_file}"
 
@@ -74,43 +67,49 @@ log::info "IMAGE file is: ${deploy_image_file}"
 #  Copy SBOM in place                                                          #
 ################################################################################
 
-log::debug "Compresssing SBOM"
+if [[ ! "${*}" =~ --debug ]]; then
+    log::debug "Compresssing SBOM"
 
-pigz \
-    --force -9 \
-    /build/image.sbom \
-    --stdout \
-    >"${deploy_image_sbom}"
+    pigz \
+        --force -9 \
+        /build/image.sbom \
+        --stdout \
+        >"${deploy_image_sbom}"
 
-log::info "SBOM file is: ${deploy_image_sbom}"
+    log::info "SBOM file is: ${deploy_image_sbom}"
+fi
 
 ################################################################################
 #  Copy INFO in place                                                          #
 ################################################################################
 
-log::debug "Compresssing INFO"
+if [[ ! "${*}" =~ --debug ]]; then
+    log::debug "Compresssing INFO"
 
-pigz \
-    --force -9 \
-    /build/image.info \
-    --stdout \
-    >"${deploy_image_info}"
+    pigz \
+        --force -9 \
+        /build/image.info \
+        --stdout \
+        >"${deploy_image_info}"
 
-log::info "INFO file is: ${deploy_image_info}"
+    log::info "INFO file is: ${deploy_image_info}"
+fi
 
 ################################################################################
 # Copy BMAP file in place                                                      #
 ################################################################################
 
-log::debug "Compresssing BMAP"
+if [[ ! "${*}" =~ --debug ]]; then
+    log::debug "Compresssing BMAP"
 
-pigz \
-    --force -9 \
-    /build/image.bmap \
-    --stdout \
-    >"${deploy_image_bmap}"
+    pigz \
+        --force -9 \
+        /build/image.bmap \
+        --stdout \
+        >"${deploy_image_bmap}"
 
-log::info "BMAP file is: ${deploy_image_bmap}"
+    log::info "BMAP file is: ${deploy_image_bmap}"
+fi
 
 ################################################################################
 #                                                                              #

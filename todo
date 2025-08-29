@@ -85,3 +85,6 @@ Make sure the following files are removed in /boot:
 /boot/System.map-6.12.34+rpt-rpi-v8
 /boot/vmlinuz-6.12.34+rpt-rpi-2712
 /boot/vmlinuz-6.12.34+rpt-rpi-v8
+
+
+https://armphibian.wordpress.com/2019/10/01/how-to-build-raspberry-pi-zero-w-buildroot-image/
