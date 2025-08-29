@@ -36,8 +36,8 @@ echo "127.0.1.1     ${TARGET_HOSTNAME:-raspberry-pi}" >>/build/rootfs/etc/hosts
 
 log::debug "Enable predictable network interface names and network manager"
 
-builder::on_chroot /build/rootfs <<EOF
-raspi-config nonint do_net_names 1
+builder::on_chroot /build/rootfs <<-EOF
+    raspi-config nonint do_net_names 1
 EOF
 
 ################################################################################
@@ -83,13 +83,12 @@ declare -a disabled=(
     systemd-networkd-wait-online.service
     systemd-networkd-wait-online@.service
     NetworkManager-wait-online.service
-    regenerate_ssh_host_keys.service
 )
 
 for service in "${disabled[@]}"; do
     builder::on_chroot /build/rootfs <<-EOF
-systemctl is-enabled --quiet ${service} && systemctl disable --no-reload ${service}
-systemctl mask ${service}
+    systemctl is-enabled --quiet ${service} && systemctl disable --no-reload ${service}
+    systemctl mask ${service}
 EOF
 done
 
@@ -113,8 +112,8 @@ EOF
 log::debug "Enable network services at boot time"
 
 builder::on_chroot /build/rootfs <<-EOF
-systemctl enable NetworkManager.service
-systemctl enable rfkill-unblock.service
+    systemctl enable NetworkManager.service
+    systemctl enable rfkill-unblock.service
 EOF
 
 ################################################################################
@@ -123,10 +122,10 @@ EOF
 
 log::debug "Disable wifi-check in bash profile"
 
-builder::on_chroot /build/rootfs <<EOF
-if [ -e /etc/profile.d/wifi-check.sh ] ; then
-    mv /etc/profile.d/wifi-check.sh /etc/profile.d/wifi-check.sh.bak
-fi
+builder::on_chroot /build/rootfs <<-EOF
+    if [ -e /etc/profile.d/wifi-check.sh ] ; then
+        mv /etc/profile.d/wifi-check.sh /etc/profile.d/wifi-check.sh.bak
+    fi
 EOF
 
 ################################################################################

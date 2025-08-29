@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# shellcheck disable=SC2155
 set -e -u -o pipefail
 
 # Enable debug mode when given
@@ -11,27 +12,6 @@ source library.sh || exit 1
 
 # shellcheck source=/dev/null
 source /config || exit 1
-
-################################################################################
-# Remove apt cacher configuration                                              #
-################################################################################
-
-log::debug "Removing apt-cacher configuration"
-rm -f /build/rootfs/etc/apt/apt.conf.d/51cache
-
-################################################################################
-# Remove temporary apt sources file                                            #
-################################################################################
-
-log::debug "Removing temporary apt repositories"
-rm -f /build/rootfs/etc/apt/sources.list.d/00-temp.list
-
-################################################################################
-# Remove apt lists files                                                       #
-################################################################################
-
-log::debug "Removing leftover apt lists and caches"
-find /build/rootfs/var/lib/apt/lists/ -type f -delete
 
 ################################################################################
 # Disable ld.so.preload                                                        #
@@ -51,8 +31,12 @@ declare -a remove_files_and_directories=(
     /boot/*-rpi-2712
     /boot/*-rpi-v8
 
-    /root/.vnc/private.key
+    /boot/config*
+    /boot/initrd.img*
+    /boot/System.map*
+    /boot/vmlinuz*
 
+    /root/.vnc/private.key
     /usr/bin/qemu-arm-static
     /usr/share/icons/*/icon-theme.cache
 
@@ -77,7 +61,8 @@ declare -a remove_files_and_directories=(
 )
 
 for filename in "${remove_files_and_directories[@]}"; do
-    rm -rf "/build/rootfs/${filename}"
+    # shellcheck disable=SC2086
+    rm -rf /build/rootfs/${filename}
 done
 
 ################################################################################

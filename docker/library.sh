@@ -195,6 +195,8 @@ function builder::unmount() {
     fi
 
     for i in {1..6}; do
+        log::info "Trying to unmount all mountpoints in ${directory}"
+
         if awk "\$2 ~ /^${directory//\//\\/}/ {print \$2}" /etc/mtab |
             sort -r |
             xargs -r umount; then
@@ -218,24 +220,29 @@ export -f builder::unmount
 ################################################################################
 
 function builder::unmount_image() {
+    local loop_device
+
     if command -v udevadm >/dev/null 2>&1; then
         udevadm settle 10
     else
         sleep 1
     fi
 
-    LOOP_DEVICE=$(losetup -n -O NAME -j "$1")
+    loop_device=$(losetup -n -O NAME -j /build/image.img)
 
-    if [[ -n "${LOOP_DEVICE}" ]]; then
-        for part in "${LOOP_DEVICE}"p*; do
+    if [[ -n "${loop_device}" ]]; then
+        for part in "${loop_device}"p*; do
             directory=$(findmnt -n -o target -S "${part}" || true)
 
             if [[ -n "${directory}" ]]; then
+                log::info "Unmounting ${directory}"
+
                 builder::unmount "${directory}"
             fi
         done
 
-        losetup -d "${LOOP_DEVICE}"
+        log::info "Deleting loop back device ${loop_device}"
+        losetup -d "${loop_device}"
     fi
 }
 
@@ -269,6 +276,11 @@ function builder::on_chroot() {
         mount --bind /sys "${rootfs}/sys"
     fi
 
+    # Mount /home  in chroot
+    if ! mount | grep -q "$(realpath "${rootfs}"/home)"; then
+        mount --bind "${rootfs}/data/home" "${rootfs}/home"
+    fi
+
     # Mount /run as tmpfs in chroot
     if ! mount | grep -q "$(realpath "${rootfs}"/run)"; then
         mount -t tmpfs tmpfs "${rootfs}/run"
@@ -296,8 +308,8 @@ export -f builder::on_chroot
 function builder::bootstrap() {
     local destination="${1}"
     shift
-    local mirror="${DEBIAN_MIRROR:-"http://deb.debian.org/debian/"}"
 
+    local mirror="${DEBIAN_MIRROR:-"http://deb.debian.org/debian/"}"
     local bootstrap_command=debootstrap
 
     local -a bootstrap_arguments=(
@@ -402,17 +414,58 @@ function builder::ensure_loopdev_partitions() {
             majmin="${line#* }"
 
             if [[ ! -b "/dev/${partition}" ]]; then
-
                 mknod "/dev/${partition}" b "${majmin%:*}" "${majmin#*:}"
             fi
         done
-
-    command -v udevadm >/dev/null 2>&1 || return 0
 
     udevadm settle 10
 }
 
 export -f builder::ensure_loopdev_partitions
+
+################################################################################
+# Create loopdev device                                                        #
+################################################################################
+
+function builder::create_loopdev() {
+    local loop_dev=""
+    local count=0
+
+    # First remove all old leftovers
+    losetup --detach-all
+
+    until builder::ensure_next_loopdev && loop_dev="$(losetup --show --find --partscan /build/image.img)"; do
+        if [[ "${count}" -lt 5 ]]; then
+            count="$((count + 1))"
+            log::warning "Error in losetup. Retrying..."
+            sleep 5
+        else
+            exit::error "ERROR: losetup failed; exiting"
+        fi
+    done
+
+    if builder::ensure_loopdev_partitions "${loop_dev}"; then
+        echo "${loop_dev}"
+    else
+        return 1
+    fi
+}
+
+export -f builder::create_loopdev
+
+################################################################################
+# Check if ext4 filesystem is readable                                         #
+################################################################################
+
+function builder::is_readable_ext4() {
+    local dev="${1}"
+
+    if [[ -b "${dev}" ]] && e2fsck -n "${dev}" >/dev/null 2>&1; then
+        return 0
+    fi
+
+    return 1
+}
 
 ################################################################################
 # Qemu image functions                                                         #

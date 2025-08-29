@@ -40,7 +40,6 @@ install -v -m 644 files/motd /build/rootfs/etc/
 log::debug "Installing sysctl config"
 install -v -m 644 files/sysctl.conf /build/rootfs/etc/sysctl.d/50-raspi.conf
 
-
 ################################################################################
 # Setup zram                                                                   #
 ################################################################################
@@ -79,8 +78,8 @@ fi
 
 log::debug "Lock the root account and make passwordless"
 
-builder::on_chroot /build/rootfs <<EOF
-usermod --pass='*' root
+builder::on_chroot /build/rootfs <<-EOF
+    usermod --pass='*' root
 EOF
 
 ################################################################################
@@ -89,12 +88,11 @@ EOF
 
 log::debug "Creating group"
 
-builder::on_chroot /build/rootfs <<EOF
-for group in input spi i2c gpio; do
-    groupadd -f -r "\$group"
-done
+builder::on_chroot /build/rootfs <<-EOF
+    for group in input spi i2c gpio; do
+        groupadd -f -r "\$group"
+    done
 EOF
-
 
 ################################################################################
 # Disable forward to syslog                                                    #
@@ -150,6 +148,16 @@ ExecStartPre=/usr/sbin/modprobe blocklayoutdriver
 EOF
 
 ################################################################################
+# Purge locales                                                                #
+################################################################################
+
+log::debug "Purging locales"
+builder::on_chroot /build/rootfs <<-EOF
+    dpkg-reconfigure localepurge
+    localepurge
+EOF
+
+################################################################################
 # Fix error in udev alsa                                                       #
 ################################################################################
 
@@ -163,9 +171,9 @@ install -m 644 files/90-alsa-restore.rules /build/rootfs/etc/udev/rules.d/
 
 log::debug "Disable unused common services"
 
-builder::on_chroot /build/rootfs <<EOF
-systemctl mask rsyslog.service
-systemctl mask tmp.mount
+builder::on_chroot /build/rootfs <<-EOF
+    systemctl mask rsyslog.service
+    systemctl mask tmp.mount
 EOF
 
 ################################################################################

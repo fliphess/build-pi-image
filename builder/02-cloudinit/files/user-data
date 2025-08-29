@@ -53,6 +53,8 @@ users:
 
 chpasswd:
   expire: true
+  list: |
+    TARGET_USER_NAME:TARGET_USER_PASSWORD_HASH
 
 runcmd:
   - ufw allow 22/tcp
@@ -61,3 +63,13 @@ runcmd:
   - ufw allow in out br0
   - ufw default deny
   - ufw enable
+  - echo 'overlayroot="tmpfs:recurse=0"' > /etc/overlayroot.conf
+  - echo 'overlayroot_cfgdisk="disabled"' >> /etc/overlayroot.conf
+  - echo "overlayroot" >> /etc/initramfs-tools/modules
+  - systemctl enable overlayroot
+  - update-initramfs -u
+
+power_state:
+  mode: reboot
+  message: Rebooting after first-boot configuration
+  condition: test -f /var/lib/cloud/instance/boot-finished

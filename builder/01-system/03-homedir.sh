@@ -12,7 +12,6 @@ source library.sh || exit 1
 # shellcheck source=/dev/null
 source /config || exit 1
 
-
 ################################################################################
 # Move homedirs to /data                                                       #
 ################################################################################
@@ -27,7 +26,7 @@ install -v -m 711 -d /build/rootfs/data/home
 #
 # Move files is present
 #
-if compgen -G "/build/rootfs/home/*" > /dev/null; then
+if compgen -G "/build/rootfs/home/*" >/dev/null; then
     mv -f /build/rootfs/home/* /build/rootfs/data/home/
 fi
 

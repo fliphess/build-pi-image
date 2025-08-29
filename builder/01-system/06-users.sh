@@ -34,14 +34,14 @@ fi
 
 log::debug "Create user account and set passwords"
 
-builder::on_chroot /build/rootfs <<EOF
-if ! id -u ${TARGET_ADMIN_NAME} >/dev/null 2>&1; then
-   adduser --disabled-password --gecos "" ${TARGET_ADMIN_NAME}
-fi
+builder::on_chroot /build/rootfs <<-EOF
+    if ! id -u ${TARGET_ADMIN_NAME} >/dev/null 2>&1; then
+       adduser --disabled-password --gecos "" ${TARGET_ADMIN_NAME}
+    fi
 
-if [ -n "${TARGET_ADMIN_PASS}" ]; then
-   echo "${TARGET_ADMIN_NAME}:${TARGET_ADMIN_PASS}" | chpasswd
-fi
+    if [ -n "${TARGET_ADMIN_PASS}" ]; then
+       echo "${TARGET_ADMIN_NAME}:${TARGET_ADMIN_PASS}" | chpasswd
+    fi
 EOF
 
 ################################################################################
@@ -63,14 +63,14 @@ fi
 
 log::debug "Adding admin user to groups"
 
-builder::on_chroot /build/rootfs <<EOF
-for GRP in input spi i2c gpio smbgroup pi; do
-   groupadd -f -r "\$GRP"
-done
+builder::on_chroot /build/rootfs <<-EOF
+    for GRP in input spi i2c gpio smbgroup pi; do
+       groupadd -f -r "\$GRP"
+    done
 
-for GRP in adm dialout cdrom audio users sudo video games plugdev input gpio spi i2c netdev render; do
-  adduser ${TARGET_ADMIN_NAME} \${GRP}
-done
+    for GRP in adm dialout cdrom audio users sudo video games plugdev input gpio spi i2c netdev render; do
+      adduser ${TARGET_ADMIN_NAME} \${GRP}
+    done
 EOF
 
 ################################################################################

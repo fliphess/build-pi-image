@@ -20,15 +20,6 @@ log::debug "Create /boot/firmware directory"
 mkdir -p /build/rootfs/boot/firmware
 
 ################################################################################
-# Symlink overlays                                                             #
-################################################################################
-
-if [[ ! -L /build/rootfs/boot/overlays ]]; then
-    log::debug "Symlinking /boot/overlays from firmware to /boot"
-    ln -s firmware/overlays /build/rootfs/boot/overlays
-fi
-
-################################################################################
 # Install cmdline.txt                                                          #
 ################################################################################
 
@@ -62,6 +53,28 @@ install -m 644 /build/cmdline.txt /build/rootfs/boot/firmware/
 
 log::debug "Installing config.txt"
 install -m 644 files/config.txt /build/rootfs/boot/firmware/
+
+################################################################################
+# Symlink overlays,cmdline and config                                          #
+################################################################################
+
+if [[ ! -L /build/rootfs/boot/overlays ]]; then
+    log::debug "Symlinking overlays in /boot to /boot/firmware"
+
+    ln -s firmware/overlays /build/rootfs/boot/overlays
+fi
+
+if [[ ! -L /build/rootfs/boot/cmdline.txt ]]; then
+    log::debug "Symlinking cmdline.txt in /boot to /boot/firmware"
+
+    ln -s firmware/cmdline.txt /build/rootfs/boot/cmdline.txt
+fi
+
+if [[ ! -L /build/rootfs/boot/overlays ]]; then
+    log::debug "Symlinking config.txt in /boot to /boot/firmware"
+
+    ln -s firmware/config.txt /build/rootfs/boot/config.txt
+fi
 
 ################################################################################
 #                                                                              #

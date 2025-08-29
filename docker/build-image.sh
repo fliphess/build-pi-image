@@ -18,15 +18,18 @@ fi
 function builder::cleanup() {
     if [[ "${?}" -ne 0 ]]; then
         log::error "Build failed"
+
+        # If debug mode: Don't do anything, just wait
+        if [[ "${-}" == *x* ]]; then
+            bash
+        fi
     else
         log::info "Build finished"
     fi
 
     builder::unmount /build/rootfs
-
-    for img in /build/*.img; do
-        builder::unmount_image "${img}"
-    done
+    builder::unmount /build/image
+    builder::unmount_image
 }
 
 export -f builder::cleanup
@@ -358,7 +361,7 @@ function builder::main() {
     if [[ -z "${TARGET_MODULES}" ]] ||
         [[ "${TARGET_MODULES}" == '*' ]] ||
         [[ "${TARGET_MODULES}" == "all" ]]; then
-        readarray -d '' -t subdirectories < <(find /work/builder -maxdepth 1 -type d -name '[0-9][0-9]-*' -print0 || true)
+        readarray -d '' -t subdirectories < <(find /work/builder -maxdepth 1 -type d -name '[0-9][0-9]-*' -print0 | sort -z || true)
     else
         readarray -d ',' -t subdirectories <<<"${TARGET_MODULES}"
     fi

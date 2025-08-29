@@ -39,6 +39,7 @@ log::debug "Setting partition uuids for filesystems"
 
 BOOT_PARTUUID="${IMGID}-01"
 ROOT_PARTUUID="${IMGID}-02"
+DATA_PARTUUID="${IMGID}-03"
 
 ################################################################################
 # Update fstab with image id settings for both partitions                      #
@@ -48,6 +49,7 @@ log::debug "Update fstab file with image id settings for both partitions"
 
 target::replace "BOOTDEV" "PARTUUID=${BOOT_PARTUUID}" "/build/image/etc/fstab"
 target::replace "ROOTDEV" "PARTUUID=${ROOT_PARTUUID}" "/build/image/etc/fstab"
+target::replace "DATADEV" "PARTUUID=${DATA_PARTUUID}" "/build/image/etc/fstab"
 
 ################################################################################
 # Update cmdline with the ROOT partition                                       #

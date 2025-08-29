@@ -27,6 +27,7 @@ RUN true \
       device-tree-compiler=*       \
       dosfstools=*                 \
       e2fsprogs=*                  \
+      fatresize=*                  \
       fdisk=*                      \
       file=*                       \
       flex=*                       \

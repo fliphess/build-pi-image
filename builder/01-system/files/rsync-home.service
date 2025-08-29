@@ -15,7 +15,6 @@ RemainAfterExit=yes
 [Install]
 WantedBy=multi-user.target
 
-
 [Service]
 Type=oneshot
 RemainAfterExit=yes

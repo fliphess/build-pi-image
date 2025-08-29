@@ -13,17 +13,13 @@ source library.sh || exit 1
 source /config || exit 1
 
 ################################################################################
-# Update to the latest version, clean, autoremove and purge
+# Add a timestamp to the image                                                 #
 ################################################################################
 
-log::debug "Running cleanup and last package updates"
+log::debug "Creating timestamp"
 
-builder::on_chroot /build/rootfs <<EOF
-apt-get --yes update --allow-releaseinfo-change
-apt-get --yes dist-upgrade --no-install-recommends --auto-remove --purge
-apt-get --yes autoremove
-apt-get --yes clean
-EOF
+date +%Y-%m-%d-%H%M%S >/build/build-time
+install -m 644 /build/build-time /build/rootfs/etc/build-time
 
 ################################################################################
 #                                                                              #

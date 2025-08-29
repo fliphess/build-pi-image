@@ -22,6 +22,9 @@ declare APT_PROXY="${APT_PROXY:-}"
 if [[ ! -d /build/rootfs ]]; then
     log::debug "Running debootstrap for ${TARGET_RELEASE}"
 
+    mkdir -p /build/rootfs
+    mkdir -p /build/rootfs/data/{code,home,shared,storage}
+
     if ! builder::bootstrap /build/rootfs; then
         exit::error "Bootstrap failed!"
     fi

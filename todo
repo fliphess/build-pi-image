@@ -10,6 +10,13 @@
 - Add dotfiles, toolset and required packages in /home/flip
 - Reduce the size of the image
 
+## Separate data directory, readonly root filesystem
+- Create a third, ext4 partition on the iso called /data and resize to max disk
+  - Use overlay for root fs
+  - Make the second, root partition static
+  - Mount / readonly
+  - Move some writable directories to /data
+
 ################################################################################
 # Build improvements                                                           #
 ################################################################################
@@ -40,12 +47,6 @@ Create easy startup utility for:
 # Longterm                                                                     #
 ################################################################################
 
-## Separate data directory, readonly root filesystem
-- Create a third, ext4 partition on the iso called /data and resize to max disk
-  - Use overlay for root fs
-  - Make the second, root partition static
-  - Mount / readonly
-  - Move some writable directories to /data
 
 - Setup secure boot: https://github.com/raspberrypi/rpi-sb-provisioner
 - Setup packer for this repo: https://github.com/jsiebens/rpi-cloud-init
@@ -72,3 +73,15 @@ sudo cp arch/arm64/boot/dts/overlays/README mnt/fat32/overlays/
 
 https://www.dzombak.com/blog/2024/03/running-a-raspberry-pi-with-a-read-only-root-filesystem/#migrate-to-ntp-instead-of-systemd-timesyncd
 https://www.dzombak.com/blog/2024/06/moving-fake-hwclock-to-a-separate-partition-on-a-read-only-raspberry-pi/
+
+
+Make sure the following files are removed in /boot:
+
+/boot/config-6.12.34+rpt-rpi-2712
+/boot/config-6.12.34+rpt-rpi-v8
+/boot/initrd.img-6.12.34+rpt-rpi-2712
+/boot/initrd.img-6.12.34+rpt-rpi-v8
+/boot/System.map-6.12.34+rpt-rpi-2712
+/boot/System.map-6.12.34+rpt-rpi-v8
+/boot/vmlinuz-6.12.34+rpt-rpi-2712
+/boot/vmlinuz-6.12.34+rpt-rpi-v8

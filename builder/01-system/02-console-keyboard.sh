@@ -27,8 +27,8 @@ sed -i 's/^FONTFACE=.*/FONTFACE=""/;s/^FONTSIZE=.*/FONTSIZE=""/' /build/rootfs/e
 
 log::debug "Setup font and keyboard settings for console"
 
-builder::on_chroot /build/rootfs <<EOF
-setupcon --force --save-only -v
+builder::on_chroot /build/rootfs <<-EOF
+    setupcon --force --save-only -v
 EOF
 
 ################################################################################
@@ -41,8 +41,8 @@ target::replace "PLACEHOLDER" "" /build/rootfs/etc/default/keyboard
 
 log::debug "Execute keyboard configuration"
 
-builder::on_chroot /build/rootfs <<EOF
-DEBIAN_FRONTEND=noninteractive dpkg-reconfigure keyboard-configuration console-setup
+builder::on_chroot /build/rootfs <<-EOF
+    DEBIAN_FRONTEND=noninteractive dpkg-reconfigure keyboard-configuration console-setup
 EOF
 
 ################################################################################
