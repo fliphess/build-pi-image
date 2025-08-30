@@ -31,10 +31,9 @@ function log::formatter() {
     shift
 
     local timestamp="$(date +"[%T]")"
-    local stage="$(basename "${0}")"
-    local func="${FUNCNAME[2]:-"${FUNCNAME[1]:-"$(basename "${0}")"}"}"
+    local func="${FUNCNAME[*]}"
 
-    echo -e "${prefix} ${timestamp} - [${func}][${stage}] - ${*}" >&2
+    echo -e "${prefix} ${timestamp} - [${func}] - ${*}" >&2
 }
 
 #

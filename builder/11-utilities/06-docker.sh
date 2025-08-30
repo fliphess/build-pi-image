@@ -12,35 +12,40 @@ source library.sh || exit 1
 # shellcheck source=/dev/null
 source /config || exit 1
 
-################################################################################
-# Move docker /var/lib/docker dir to /data/docker                              #
-################################################################################
+function docker::main() {
+    ############################################################################
+    # Move docker /var/lib/docker dir to /data/docker                          #
+    ############################################################################
 
-log::debug "Creating docker directory in /data/docker"
+    log::debug "Creating docker directory in /data/docker"
 
-install -v -m 0711 -d /build/rootfs/data/docker
+    install -v -m 0711 -d /build/rootfs/data/docker
 
-mkdir -p /build/rootfs/etc/systemd/system/docker.service.d
+    mkdir -p /build/rootfs/etc/systemd/system/docker.service.d
 
-cat >/build/rootfs/etc/systemd/system/docker.service.d/override.conf <<EOF
+    cat >/build/rootfs/etc/systemd/system/docker.service.d/override.conf <<-EOF
 [Service]
 ExecStart=
 ExecStart=/usr/bin/dockerd --data-root /data/docker -H fd:// --containerd=/run/containerd/containerd.sock
 EOF
 
-# Remove leftovers
-if [[ -d /build/rootfs/var/lib/docker ]]; then
-    rm -rf /build/rootfs/var/lib/docker
-fi
+    # Remove leftovers
+    if [[ -d /build/rootfs/var/lib/docker ]]; then
+        rm -rf /build/rootfs/var/lib/docker
+    fi
 
-#
-# Also set in config
-#
-cat >/build/rootfs/etc/docker/daemon.json <<-EOF
+    #
+    # Also set in config
+    #
+    cat >/build/rootfs/etc/docker/daemon.json <<-EOF
 {
   "data-root": "/data/docker"
 }
 EOF
+
+}
+
+docker::main "${@}"
 
 ################################################################################
 #                                                                              #

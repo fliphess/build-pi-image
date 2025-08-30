@@ -12,25 +12,28 @@ source library.sh || exit 1
 # shellcheck source=/dev/null
 source /config || exit 1
 
-################################################################################
-# Disable services                                                             #
-################################################################################
+function disable::main() {
+    ############################################################################
+    # Disable services                                                         #
+    ############################################################################
 
-declare -a services=(
-    smbd.service
-    containerd.service
-    docker.service
-    docker.socket
-    tailscaled.service
-)
+    declare -a services=(
+        smbd.service
+        containerd.service
+        docker.service
+        docker.socket
+        tailscaled.service
+    )
 
-log::debug "Disabling start at boot for installed services"
+    log::debug "Disabling start at boot for installed services"
 
-for service in "${services[@]}"; do
-    builder::on_chroot /build/rootfs <<EOF
-systemctl disable ${service}
-EOF
-done
+    for service in "${services[@]}"; do
+        echo "systemctl disable ${service}" | builder::on_chroot /build/rootfs
+    done
+
+}
+
+disable::main "${@}"
 
 ################################################################################
 #                                                                              #

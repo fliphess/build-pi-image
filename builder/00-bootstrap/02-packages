@@ -117,7 +117,6 @@ raspberrypi-sys-mods
 raspi-config
 raspi-firmware
 raspi-utils
-rclone
 rfkill
 rpi-eeprom
 rpi-loop-utils

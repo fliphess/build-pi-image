@@ -29,64 +29,73 @@ if [[ -z "${TARGET_ADMIN_SSH_PUBKEY}" ]] ||
 fi
 
 ################################################################################
-# Create user account and set passwords                                        #
+#                                                                              #
 ################################################################################
 
-log::debug "Create user account and set passwords"
+function users::main() {
+    ############################################################################
+    # Create user account and set passwords                                    #
+    ############################################################################
 
-builder::on_chroot /build/rootfs <<-EOF
-    if ! id -u ${TARGET_ADMIN_NAME} >/dev/null 2>&1; then
-       adduser --disabled-password --gecos "" ${TARGET_ADMIN_NAME}
-    fi
+    log::debug "Create user account and set passwords"
 
-    if [ -n "${TARGET_ADMIN_PASS}" ]; then
-       echo "${TARGET_ADMIN_NAME}:${TARGET_ADMIN_PASS}" | chpasswd
-    fi
+    builder::on_chroot /build/rootfs <<-EOF
+        if ! id -u ${TARGET_ADMIN_NAME} >/dev/null 2>&1; then
+           adduser --disabled-password --gecos "" ${TARGET_ADMIN_NAME}
+        fi
+
+        if [ -n "${TARGET_ADMIN_PASS}" ]; then
+           echo "${TARGET_ADMIN_NAME}:${TARGET_ADMIN_PASS}" | chpasswd
+        fi
 EOF
 
-################################################################################
-# Configure sudo                                                               #
-################################################################################
+    ############################################################################
+    # Configure sudo                                                           #
+    ############################################################################
 
-log::debug "Setup and configure sudo for admin user account"
+    log::debug "Setup and configure sudo for admin user account"
 
-if [[ -f /build/rootfs/etc/sudoers.d/010_pi-nopasswd ]]; then
-    target::replace '^pi ' "${TARGET_ADMIN_NAME} " \
-        /build/rootfs/etc/sudoers.d/010_pi-nopasswd
-else
-    echo "${TARGET_ADMIN_NAME} ALL=(ALL) NOPASSWD: ALL" >>/build/rootfs/etc/sudoers.d/010_admin
-fi
+    if [[ -f /build/rootfs/etc/sudoers.d/010_pi-nopasswd ]]; then
+        target::replace '^pi ' "${TARGET_ADMIN_NAME} " \
+            /build/rootfs/etc/sudoers.d/010_pi-nopasswd
+    else
+        echo "${TARGET_ADMIN_NAME} ALL=(ALL) NOPASSWD: ALL" >>/build/rootfs/etc/sudoers.d/010_admin
+    fi
 
-################################################################################
-# Add admin user to groups                                                     #
-################################################################################
+    ############################################################################
+    # Add admin user to groups                                                 #
+    ############################################################################
 
-log::debug "Adding admin user to groups"
+    log::debug "Adding admin user to groups"
 
-builder::on_chroot /build/rootfs <<-EOF
-    for GRP in input spi i2c gpio smbgroup pi; do
-       groupadd -f -r "\$GRP"
-    done
+    builder::on_chroot /build/rootfs <<-EOF
+        for GRP in input spi i2c gpio smbgroup pi; do
+           groupadd -f -r "\$GRP"
+        done
 
-    for GRP in adm dialout cdrom audio users sudo video games plugdev input gpio spi i2c netdev render; do
-      adduser ${TARGET_ADMIN_NAME} \${GRP}
-    done
+        for GRP in adm dialout cdrom audio users sudo video games plugdev input gpio spi i2c netdev render; do
+          adduser ${TARGET_ADMIN_NAME} \${GRP}
+        done
 EOF
 
-################################################################################
-# Setup SSH                                                                    #
-################################################################################
+    ############################################################################
+    # Setup SSH                                                                #
+    ############################################################################
 
-log::debug "Setup SSH for main user"
+    log::debug "Setup SSH for main user"
 
-if [[ -n "${TARGET_ADMIN_SSH_PUBKEY}" ]]; then
-    install -v -m 0700 -o 1000 -g 1000 -d "/build/rootfs/home/${TARGET_ADMIN_NAME}/.ssh"
+    if [[ -n "${TARGET_ADMIN_SSH_PUBKEY}" ]]; then
+        install -v -m 0700 -o 1000 -g 1000 -d "/build/rootfs/home/${TARGET_ADMIN_NAME}/.ssh"
 
-    echo "${TARGET_ADMIN_SSH_PUBKEY}" >"/build/rootfs/home/${TARGET_ADMIN_NAME}/.ssh/authorized_keys"
-    chown 1000:1000 "/build/rootfs/home/${TARGET_ADMIN_NAME}/.ssh/authorized_keys"
+        echo "${TARGET_ADMIN_SSH_PUBKEY}" >"/build/rootfs/home/${TARGET_ADMIN_NAME}/.ssh/authorized_keys"
+        chown 1000:1000 "/build/rootfs/home/${TARGET_ADMIN_NAME}/.ssh/authorized_keys"
 
-    chmod 0600 "/build/rootfs/home/${TARGET_ADMIN_NAME}/.ssh/authorized_keys"
-fi
+        chmod 0600 "/build/rootfs/home/${TARGET_ADMIN_NAME}/.ssh/authorized_keys"
+    fi
+
+}
+
+users::main "${@}"
 
 ################################################################################
 #                                                                              #

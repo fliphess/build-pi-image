@@ -22,31 +22,41 @@ curl_args=(
     --location
 )
 
-################################################################################
-# Installing code-server                                                        #
-################################################################################
+function codeserver::main() {
+    ############################################################################
+    # Installing code-server                                                   #
+    ############################################################################
 
-log::debug "Installing code-server"
+    log::debug "Installing code-server"
 
-mkdir -p /build/rootfs/usr/src/code-server
+    mkdir -p /build/rootfs/usr/src/code-server
 
-################################################################################
-# Get latest version                                                           #
-################################################################################
+    ############################################################################
+    # Get latest version                                                       #
+    ############################################################################
 
-cs_version="$(curl "${curl_args[@]}" https://api.github.com/repos/coder/code-server/releases/latest | jq -r .tag_name)"
+    cs_version="$(
+        curl \
+            "${curl_args[@]}" \
+            https://api.github.com/repos/coder/code-server/releases/latest |
+            jq -r .tag_name
+    )"
 
-curl "${curl_args[@]}" \
-    "https://github.com/coder/code-server/releases/download/${cs_version}/code-server_${cs_version//v/}_${TARGET_ARCH}.deb" \
-    --output "/build/rootfs/usr/src/code-server/code-server-${cs_version}.deb"
+    curl "${curl_args[@]}" \
+        "https://github.com/coder/code-server/releases/download/${cs_version}/code-server_${cs_version//v/}_${TARGET_ARCH}.deb" \
+        --output "/build/rootfs/usr/src/code-server/code-server-${cs_version}.deb"
 
-################################################################################
-# Install                                                                      #
-################################################################################
+    ############################################################################
+    # Install                                                                  #
+    ############################################################################
 
-builder::on_chroot /build/rootfs <<-EOF
-dpkg -i "/usr/src/code-server/code-server-${cs_version}.deb"
+    builder::on_chroot /build/rootfs <<-EOF
+        dpkg -i "/usr/src/code-server/code-server-${cs_version}.deb"
 EOF
+
+}
+
+codeserver::main "${@}"
 
 ################################################################################
 #                                                                              #

@@ -19,17 +19,27 @@ declare TARGET_ARCH="${TARGET_ARCH:-arm64}"
 # Install yq                                                                   #
 ################################################################################
 
-log::debug "Installing YQ utility"
+function yq::main() {
+    log::debug "Installing YQ utility"
 
-curl_args=(--fail --silent --show-error --location)
+    curl_args=(--fail --silent --show-error --location)
 
-YQ="$(curl "${curl_args[@]}" https://api.github.com/repos/mikefarah/yq/releases/latest | jq -r .tag_name)"
+    YQ="$(
+        curl \
+            "${curl_args[@]}" \
+            https://api.github.com/repos/mikefarah/yq/releases/latest |
+            jq -r .tag_name
+    )"
 
-curl "${curl_args[@]}" \
-    --output /tmp/yq \
-    "https://github.com/mikefarah/yq/releases/download/${YQ}/yq_linux_${TARGET_ARCH}"
+    curl "${curl_args[@]}" \
+        --output /tmp/yq \
+        "https://github.com/mikefarah/yq/releases/download/${YQ}/yq_linux_${TARGET_ARCH}"
 
-install -m 755 /tmp/yq /build/rootfs/usr/local/bin/yq
+    install -m 755 /tmp/yq /build/rootfs/usr/local/bin/yq
+
+}
+
+yq::main "${@}"
 
 ################################################################################
 #                                                                              #

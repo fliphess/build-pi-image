@@ -13,49 +13,59 @@ source library.sh || exit 1
 source /config || exit 1
 
 ################################################################################
-# Move homedirs to /data                                                       #
+#                                                                              #
 ################################################################################
 
-log::debug "Move homedirs to /data"
+function homedir::main() {
 
-#
-# Create new home directory
-#
-install -v -m 711 -d /build/rootfs/data/home
+    ############################################################################
+    # Move homedirs to /data                                                   #
+    ############################################################################
 
-#
-# Move files is present
-#
-if compgen -G "/build/rootfs/home/*" >/dev/null; then
-    mv -f /build/rootfs/home/* /build/rootfs/data/home/
-fi
+    log::debug "Move homedirs to /data"
 
-#
-# Sync
-#
-install -v -m 644 files/rsync-home.service \
-    /build/rootfs/etc/systemd/system/rsync-home.service
+    #
+    # Create new home directory
+    #
+    install -v -m 711 -d /build/rootfs/data/home
 
-#
-# Create the mount file
-#
-install -v -m 644 files/home.mount \
-    /build/rootfs/etc/systemd/system/home.mount
+    #
+    # Move files is present
+    #
+    if compgen -G "/build/rootfs/home/*" >/dev/null; then
+        mv -f /build/rootfs/home/* /build/rootfs/data/home/
+    fi
 
-#
-# Create automount file
-#
-install -v -m 644 files/home.automount \
-    /build/rootfs/etc/systemd/system/home.automount
+    #
+    # Sync
+    #
+    install -v -m 644 files/rsync-home.service \
+        /build/rootfs/etc/systemd/system/rsync-home.service
 
-#
-# Enable services
-#
-builder::on_chroot /build/rootfs <<-EOF
-    systemctl enable home.mount
-    systemctl enable home.automount
-    systemctl enable rsync-home.service
+    #
+    # Create the mount file
+    #
+    install -v -m 644 files/home.mount \
+        /build/rootfs/etc/systemd/system/home.mount
+
+    #
+    # Create automount file
+    #
+    install -v -m 644 files/home.automount \
+        /build/rootfs/etc/systemd/system/home.automount
+
+    #
+    # Enable services
+    #
+    builder::on_chroot /build/rootfs <<-EOF
+        systemctl enable home.mount
+        systemctl enable home.automount
+        systemctl enable rsync-home.service
 EOF
+
+}
+
+homedir::main "${@}"
 
 ################################################################################
 #                                                                              #

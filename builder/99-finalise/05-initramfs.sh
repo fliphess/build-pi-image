@@ -18,49 +18,59 @@ declare TARGET_ARCH="${TARGET_ARCH:-}"
 declare TARGET_RELEASE="${TARGET_RELEASE:-}"
 
 ################################################################################
-# Re-enable initramfs updates                                                  #
+#                                                                              #
 ################################################################################
 
-log::debug "Re-enable initramfs updates"
+function initramfs::main() {
 
-if [[ -f /build/image/etc/initramfs-tools/update-initramfs.conf ]]; then
+    ############################################################################
+    # Re-enable initramfs updates                                              #
+    ############################################################################
 
-    sed -i 's/^update_initramfs=.*/update_initramfs=yes/' \
-        /build/image/etc/initramfs-tools/update-initramfs.conf
+    log::debug "Re-enable initramfs updates"
 
-    sed -i 's/^MODULES=.*/MODULES=most/' \
-        /build/image/etc/initramfs-tools/initramfs.conf
+    if [[ -f /build/image/etc/initramfs-tools/update-initramfs.conf ]]; then
 
-    sed -i 's/^BUSYBOX=.*/BUSYBOX=y/' \
-        /build/image/etc/initramfs-tools/initramfs.conf
-fi
+        sed -i 's/^update_initramfs=.*/update_initramfs=yes/' \
+            /build/image/etc/initramfs-tools/update-initramfs.conf
 
-################################################################################
-# Rebuild initramfs                                                            #
-################################################################################
+        sed -i 's/^MODULES=.*/MODULES=most/' \
+            /build/image/etc/initramfs-tools/initramfs.conf
 
-log::debug "Updating initramfs"
-
-builder::on_chroot /build/image <<-EOF
-    update-initramfs -k all -c
-
-    if hash hardlink 2>/dev/null; then
-        hardlink -t /usr/share/doc
+        sed -i 's/^BUSYBOX=.*/BUSYBOX=y/' \
+            /build/image/etc/initramfs-tools/initramfs.conf
     fi
 
-    install -m 755 -o systemd-timesync -g systemd-timesync -d /var/lib/systemd/timesync/clock
-    install -m 644 -o systemd-timesync -g systemd-timesync /dev/null /var/lib/systemd/timesync/clock
+    ############################################################################
+    # Rebuild initramfs                                                        #
+    ############################################################################
+
+    log::debug "Updating initramfs"
+
+    builder::on_chroot /build/image <<-EOF
+        update-initramfs -k all -c
+
+        if hash hardlink 2>/dev/null; then
+            hardlink -t /usr/share/doc
+        fi
+
+        install -m 755 -o systemd-timesync -g systemd-timesync -d /var/lib/systemd/timesync/clock
+        install -m 644 -o systemd-timesync -g systemd-timesync /dev/null /var/lib/systemd/timesync/clock
 EOF
 
-################################################################################
-# Move ld.so.preload back                                                      #
-################################################################################
+    ############################################################################
+    # Move ld.so.preload back                                                  #
+    ############################################################################
 
-if [[ ! "${*}" =~ --qemu ]]; then
-    if [[ -e /build/image/etc/ld.so.preload.disabled ]]; then
-        mv /build/image/etc/ld.so.preload.disabled /build/image/etc/ld.so.preload
+    if [[ ! "${*}" =~ --qemu ]]; then
+        if [[ -e /build/image/etc/ld.so.preload.disabled ]]; then
+            mv /build/image/etc/ld.so.preload.disabled /build/image/etc/ld.so.preload
+        fi
     fi
-fi
+
+}
+
+initramfs::main "${@}"
 
 ################################################################################
 #                                                                              #

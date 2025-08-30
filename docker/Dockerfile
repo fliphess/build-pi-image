@@ -38,12 +38,14 @@ RUN true \
       gpg=*                        \
       grep=*                       \
       jq=*                         \
+      kpartx=*                     \
       kmod=*                       \
       less=*                       \
       libarchive-tools=*           \
       libc6-dev=*                  \
       libcap2-bin=*                \
       libgmp3-dev=*                \
+      libguestfs-tools=*           \
       libmpc-dev=*                 \
       libncurses-dev=*             \
       libssl-dev=*                 \
@@ -59,7 +61,10 @@ RUN true \
       qemu-user-static=*           \
       quilt=*                      \
       rsync=*                      \
+      squashfs-tools=*             \
+      unzip=*                      \
       udev=*                       \
+      util-linux=*                 \
       vim=*                        \
       whois=*                      \
       wpasupplicant=*              \

@@ -16,10 +16,14 @@ source /config || exit 1
 # Add a timestamp to the image                                                 #
 ################################################################################
 
-log::debug "Creating timestamp"
+function start::main() {
+    log::debug "Creating timestamp"
 
-date +%Y-%m-%d-%H%M%S >/build/build-time
-install -m 644 /build/build-time /build/rootfs/etc/build-time
+    date +%Y-%m-%d-%H%M%S >/build/build-time
+    install -m 644 /build/build-time /build/rootfs/etc/build-time
+}
+
+start::main "${@}"
 
 ################################################################################
 #                                                                              #

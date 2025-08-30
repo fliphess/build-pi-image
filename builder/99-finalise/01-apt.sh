@@ -13,50 +13,59 @@ source library.sh || exit 1
 source /config || exit 1
 
 ################################################################################
-# Create /etc/rpi-issue                                                        #
+#                                                                              #
 ################################################################################
 
-log::debug "Generating /etc/rpi-issue"
+function apt::main() {
+    ############################################################################
+    # Create /etc/rpi-issue                                                    #
+    ############################################################################
 
-builder::update_issue /build/rootfs
+    log::debug "Generating /etc/rpi-issue"
 
-install -m 644 /build/rootfs/etc/rpi-issue /build/rootfs/boot/firmware/issue.txt
+    builder::update_issue /build/rootfs
 
-################################################################################
-# Update to the latest version, clean, autoremove and purge
-################################################################################
+    install -m 644 /build/rootfs/etc/rpi-issue /build/rootfs/boot/firmware/issue.txt
 
-log::debug "Running cleanup and last package updates"
+    ############################################################################
+    # Update to the latest version, clean, autoremove and purge                #
+    ############################################################################
 
-builder::on_chroot /build/rootfs <<EOF
-apt-get --yes update --allow-releaseinfo-change
-apt-get --yes dist-upgrade --no-install-recommends --auto-remove --purge
-apt-get --yes autoremove
-apt-get --yes clean
+    log::debug "Running cleanup and last package updates"
+
+    builder::on_chroot /build/rootfs <<-EOF
+    apt-get --yes update --allow-releaseinfo-change
+    apt-get --yes dist-upgrade --no-install-recommends --auto-remove --purge
+    apt-get --yes autoremove
+    apt-get --yes clean
 EOF
 
-################################################################################
-# Remove apt cacher configuration                                              #
-################################################################################
+    ############################################################################
+    # Remove apt cacher configuration                                          #
+    ############################################################################
 
-log::debug "Removing apt-cacher configuration"
-rm -f /build/rootfs/etc/apt/apt.conf.d/51cache
+    log::debug "Removing apt-cacher configuration"
+    rm -f /build/rootfs/etc/apt/apt.conf.d/51cache
 
-################################################################################
-# Remove temporary apt sources file                                            #
-################################################################################
+    ############################################################################
+    # Remove temporary apt sources file                                        #
+    ############################################################################
 
-log::debug "Removing temporary apt repositories"
-rm -f /build/rootfs/etc/apt/sources.list.d/00-temp.list
+    log::debug "Removing temporary apt repositories"
+    rm -f /build/rootfs/etc/apt/sources.list.d/00-temp.list
 
-################################################################################
-# Remove apt lists files                                                       #
-################################################################################
+    ############################################################################
+    # Remove apt lists files                                                   #
+    ############################################################################
 
-log::debug "Removing leftover apt lists and caches"
+    log::debug "Removing leftover apt lists and caches"
 
-find /build/rootfs/var/lib/apt/lists/ -type f -delete
-find /build/rootfs/var/cache/apt/archives/ -type f -name '*.deb' -delete
+    find /build/rootfs/var/lib/apt/lists/ -type f -delete
+    find /build/rootfs/var/cache/apt/archives/ -type f -name '*.deb' -delete
+
+}
+
+apt::main "${@}"
 
 ################################################################################
 #                                                                              #

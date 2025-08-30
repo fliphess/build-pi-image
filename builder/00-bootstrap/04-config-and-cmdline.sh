@@ -13,68 +13,78 @@ source library.sh || exit 1
 source /config || exit 1
 
 ################################################################################
-# Create directory                                                             #
+#                                                                              #
 ################################################################################
 
-log::debug "Create /boot/firmware directory"
-mkdir -p /build/rootfs/boot/firmware
+function config::main() {
 
-################################################################################
-# Install cmdline.txt                                                          #
-################################################################################
+    ############################################################################
+    # Create directory                                                         #
+    ############################################################################
 
-log::debug "Installing cmdline.txt"
+    log::debug "Create /boot/firmware directory"
+    mkdir -p /build/rootfs/boot/firmware
 
-declare -a cmdline=(
-    "console=serial0,115200"
-    "console=tty1"
-    "root=ROOTDEV"
-    "rootfstype=ext4"
-    "fsck.repair=yes"
-    "rootwait"
-    "resize"
-    "modules-load=dwc2"
-    "cgroup_enable=cpuset"
-    "cgroup_enable=memory"
-    "cgroup_memory=1"
-    "apparmor=1"
-    "security=apparmor"
-    "systemd.restore_state=0"
-    "rfkill.default_state=1"
-)
+    ############################################################################
+    # Install cmdline.txt                                                      #
+    ############################################################################
 
-printf "%s" "${cmdline[*]}" >/build/cmdline.txt
+    log::debug "Installing cmdline.txt"
 
-install -m 644 /build/cmdline.txt /build/rootfs/boot/firmware/
+    declare -a cmdline=(
+        "console=serial0,115200"
+        "console=tty1"
+        "root=ROOTDEV"
+        "rootfstype=ext4"
+        "fsck.repair=yes"
+        "rootwait"
+        "resize"
+        "modules-load=dwc2"
+        "cgroup_enable=cpuset"
+        "cgroup_enable=memory"
+        "cgroup_memory=1"
+        "apparmor=1"
+        "security=apparmor"
+        "systemd.restore_state=0"
+        "rfkill.default_state=1"
+    )
 
-################################################################################
-# Install config.txt                                                           #
-################################################################################
+    printf "%s" "${cmdline[*]}" >/build/cmdline.txt
 
-log::debug "Installing config.txt"
-install -m 644 files/config.txt /build/rootfs/boot/firmware/
+    install -m 644 /build/cmdline.txt /build/rootfs/boot/firmware/
 
-################################################################################
-# Symlink overlays,cmdline and config                                          #
-################################################################################
+    ############################################################################
+    # Install config.txt                                                       #
+    ############################################################################
 
-if [[ ! -L /build/rootfs/boot/overlays ]]; then
-    log::debug "Symlinking overlays in /boot to /boot/firmware"
+    log::debug "Installing config.txt"
+    install -m 644 files/config.txt /build/rootfs/boot/firmware/
 
-    ln -s firmware/overlays /build/rootfs/boot/overlays
-fi
+    ############################################################################
+    # Symlink overlays,cmdline and config                                      #
+    ############################################################################
 
-if [[ ! -L /build/rootfs/boot/cmdline.txt ]]; then
-    log::debug "Symlinking cmdline.txt in /boot to /boot/firmware"
+    if [[ ! -L /build/rootfs/boot/overlays ]]; then
+        log::debug "Symlinking overlays in /boot to /boot/firmware"
 
-    ln -s firmware/cmdline.txt /build/rootfs/boot/cmdline.txt
-fi
+        ln -s firmware/overlays /build/rootfs/boot/overlays
+    fi
 
-if [[ ! -L /build/rootfs/boot/overlays ]]; then
-    log::debug "Symlinking config.txt in /boot to /boot/firmware"
+    if [[ ! -L /build/rootfs/boot/cmdline.txt ]]; then
+        log::debug "Symlinking cmdline.txt in /boot to /boot/firmware"
 
-    ln -s firmware/config.txt /build/rootfs/boot/config.txt
-fi
+        ln -s firmware/cmdline.txt /build/rootfs/boot/cmdline.txt
+    fi
+
+    if [[ ! -L /build/rootfs/boot/overlays ]]; then
+        log::debug "Symlinking config.txt in /boot to /boot/firmware"
+
+        ln -s firmware/config.txt /build/rootfs/boot/config.txt
+    fi
+
+}
+
+config::main "${@}"
 
 ################################################################################
 #                                                                              #

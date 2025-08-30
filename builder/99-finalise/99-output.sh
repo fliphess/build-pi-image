@@ -17,99 +17,112 @@ source /config || exit 1
 declare TARGET_ARCH="${TARGET_ARCH:-}"
 declare TARGET_RELEASE="${TARGET_RELEASE:-}"
 
-################################################################################
-# Get a timestamp for the image output                                         #
-################################################################################
+function output::main() {
+    ############################################################################
+    # Get a timestamp for the image output                                     #
+    ############################################################################
 
-log::debug "Retrieve timestamp for image file"
+    log::debug "Retrieve timestamp for image file"
 
-declare timestamp="$(</build/rootfs/etc/build-time)"
+    declare timestamp="$(</build/rootfs/etc/build-time)"
 
+    ############################################################################
+    # Set the output files                                                     #
+    ############################################################################
 
-################################################################################
-# Set the output files                                                         #
-################################################################################
+    declare suffix=""
 
-if [[ "${*}" =~ --qemu ]]; then
-    log::debug "QEMU is enabled, appending -qemu to image filename"
+    if [[ "${*}" =~ --qemu ]]; then
+        log::debug "QEMU is enabled, appending -qemu to image filename"
 
-    declare deploy_name="debian-raspberry-pi-${TARGET_RELEASE}-${TARGET_ARCH}-pi-builder-${timestamp}-qemu.img.gz"
-else
-    declare deploy_name="debian-raspberry-pi-${TARGET_RELEASE}-${TARGET_ARCH}-pi-builder-${timestamp}.img.gz"
-fi
+        suffix="-qemu"
+    fi
 
-################################################################################
-# Set more output artifacts                                                    #
-################################################################################
+    declare deploy_name="PiOS-debian-${TARGET_RELEASE}-${TARGET_ARCH}-${timestamp}${suffix}.img.gz"
 
-log::debug "Determine output artifacts locations"
+    ############################################################################
+    # Compress the image file                                                  #
+    ############################################################################
 
-declare deploy_image_file="/deploy/${deploy_name}"
-declare deploy_image_sbom="/deploy/${deploy_name/.gz/.sbom.gz}"
-declare deploy_image_info="/deploy/${deploy_name/.gz/.info.gz}"
-declare deploy_image_bmap="/deploy/${deploy_name/.gz/.bmap.gz}"
+    if [[ -e /build/image.img ]]; then
+        log::debug "Compressing image file"
 
-################################################################################
-# Compress the image file                                                      #
-################################################################################
+        declare deploy_image_file="/deploy/${deploy_name}"
 
-log::debug "Compressing image file"
+        pigz \
+            --force -9 \
+            /build/image.img \
+            --stdout \
+            >"${deploy_image_file}"
 
-pigz \
-    --force -9 \
-    /build/image.img \
-    --stdout \
-    >"${deploy_image_file}"
+        log::info "IMAGE file is: ${deploy_image_file}"
+    else
+        log::warning "Not creating image file: --debug or file not found"
+    fi
 
-log::info "IMAGE file is: ${deploy_image_file}"
+    ############################################################################
+    #  Copy SBOM in place                                                      #
+    ############################################################################
 
-################################################################################
-#  Copy SBOM in place                                                          #
-################################################################################
+    if [[ ! "${*}" =~ --debug ]] && [[ -e /build/image.sbom ]]; then
+        log::debug "Compresssing SBOM"
 
-if [[ ! "${*}" =~ --debug ]]; then
-    log::debug "Compresssing SBOM"
+        declare deploy_image_sbom="/deploy/${deploy_name/.gz/.sbom.gz}"
 
-    pigz \
-        --force -9 \
-        /build/image.sbom \
-        --stdout \
-        >"${deploy_image_sbom}"
+        pigz \
+            --force -9 \
+            /build/image.sbom \
+            --stdout \
+            >"${deploy_image_sbom}"
 
-    log::info "SBOM file is: ${deploy_image_sbom}"
-fi
+        log::info "SBOM file is: ${deploy_image_sbom}"
+    else
+        log::warning "Not creating SBOM file: --debug or file not found"
+    fi
 
-################################################################################
-#  Copy INFO in place                                                          #
-################################################################################
+    ############################################################################
+    #  Copy INFO in place                                                      #
+    ############################################################################
 
-if [[ ! "${*}" =~ --debug ]]; then
-    log::debug "Compresssing INFO"
+    if [[ ! "${*}" =~ --debug ]] && [[ -e /build/image.info ]]; then
+        log::debug "Compresssing INFO"
 
-    pigz \
-        --force -9 \
-        /build/image.info \
-        --stdout \
-        >"${deploy_image_info}"
+        declare deploy_image_info="/deploy/${deploy_name/.gz/.info.gz}"
 
-    log::info "INFO file is: ${deploy_image_info}"
-fi
+        pigz \
+            --force -9 \
+            /build/image.info \
+            --stdout \
+            >"${deploy_image_info}"
 
-################################################################################
-# Copy BMAP file in place                                                      #
-################################################################################
+        log::info "INFO file is: ${deploy_image_info}"
+    else
+        log::warning "Not creating INFO file: --debug or file not found"
+    fi
 
-if [[ ! "${*}" =~ --debug ]]; then
-    log::debug "Compresssing BMAP"
+    ############################################################################
+    # Copy BMAP file in place                                                  #
+    ############################################################################
 
-    pigz \
-        --force -9 \
-        /build/image.bmap \
-        --stdout \
-        >"${deploy_image_bmap}"
+    if [[ ! "${*}" =~ --debug ]] && [[ -e /build/image.bmap ]]; then
+        log::debug "Compresssing BMAP"
 
-    log::info "BMAP file is: ${deploy_image_bmap}"
-fi
+        declare deploy_image_bmap="/deploy/${deploy_name/.gz/.bmap.gz}"
+
+        pigz \
+            --force -9 \
+            /build/image.bmap \
+            --stdout \
+            >"${deploy_image_bmap}"
+
+        log::info "BMAP file is: ${deploy_image_bmap}"
+    else
+        log::warning "Not creating BMAP file: --debug or file not found"
+    fi
+
+}
+
+output::main "${@}"
 
 ################################################################################
 #                                                                              #

@@ -39,94 +39,134 @@ if [[ "${TARGET_DISABLE_CLOUDINIT}" == "1" ]]; then
     exit 0
 fi
 
-log::debug "Configuring cloud-init"
-
 ################################################################################
-# If configured: Set wifi password                                             #
+#                                                                              #
 ################################################################################
 
-if [[ -n "${WPA_COUNTRY}" ]] &&
-    [[ -n "${WPA_SSID}" ]] &&
-    { [[ -n "${WPA_PASSWORD}" ]] || [[ -n "${WPA_PASSWORD_ENCRYPTED}" ]]; }; then
+function cloudinit::main() {
 
-    log::debug "Setup network-config"
+    log::debug "Configuring cloud-init"
 
-    # Copy network config in place
-    install -m 700 files/network-config "/build/rootfs/boot/firmware/"
+    ############################################################################
+    # If configured: Set wifi password                                         #
+    ############################################################################
 
-    if [[ -z "${WPA_PASSWORD_ENCRYPTED}" ]]; then
-        log::debug "Encrypting WPA password"
+    if [[ -n "${WPA_COUNTRY}" ]] &&
+        [[ -n "${WPA_SSID}" ]] &&
+        { [[ -n "${WPA_PASSWORD}" ]] || [[ -n "${WPA_PASSWORD_ENCRYPTED}" ]]; }; then
 
-        WPA_PASSWORD_ENCRYPTED="$(
-            wpa_passphrase "${WPA_SSID}" "${WPA_PASSWORD}" |
-                grep psk= |
-                grep -vE '#psk' |
-                cut -d'=' -f 2
-        )"
+        log::debug "Setup network-config"
+
+        # Copy network config in place
+        install -m 700 files/network-config "/build/rootfs/boot/firmware/"
+
+        if [[ -z "${WPA_PASSWORD_ENCRYPTED}" ]]; then
+            log::debug "Encrypting WPA password"
+
+            WPA_PASSWORD_ENCRYPTED="$(
+                wpa_passphrase "${WPA_SSID}" "${WPA_PASSWORD}" |
+                    grep psk= |
+                    grep -vE '#psk' |
+                    cut -d'=' -f 2
+            )"
+        fi
+
+        # Update password and ssid in config
+        log::debug "Updating wifi credentials"
+
+        target::replace WPA_SSID "${WPA_SSID}" \
+            /build/rootfs/boot/firmware/network-config
+
+        target::replace WPA_PASSWORD "${WPA_PASSWORD_ENCRYPTED}" \
+            /build/rootfs/boot/firmware/network-config
+
+        target::replace WPA_COUNTRY "${WPA_COUNTRY}" \
+            /build/rootfs/boot/firmware/network-config
     fi
 
-    # Update password and ssid in config
-    log::debug "Updating wifi credentials"
+    ############################################################################
+    # Install cloud-init data files                                            #
+    ############################################################################
 
-    target::replace WPA_SSID "${WPA_SSID}" /build/rootfs/boot/firmware/network-config
-    target::replace WPA_PASSWORD "${WPA_PASSWORD_ENCRYPTED}" /build/rootfs/boot/firmware/network-config
-    target::replace WPA_COUNTRY "${WPA_COUNTRY}" /build/rootfs/boot/firmware/network-config
-fi
+    log::debug "Installing and updating variables in user-data and meta-data"
 
-################################################################################
-# Install cloud-init data files                                                #
-################################################################################
+    install -m 700 files/user-data /build/rootfs/boot/firmware/
+    install -m 700 files/meta-data /build/rootfs/boot/firmware/
 
-log::debug "Installing and updating variables in user-data and meta-data"
+    target::replace TARGET_ARCH "${TARGET_ARCH}" \
+        /build/rootfs/boot/firmware/meta-data
 
-install -m 700 files/user-data /build/rootfs/boot/firmware/
-install -m 700 files/meta-data /build/rootfs/boot/firmware/
+    target::replace TARGET_RELEASE "${TARGET_RELEASE}" \
+        /build/rootfs/boot/firmware/meta-data
 
-target::replace TARGET_ARCH "${TARGET_ARCH}" /build/rootfs/boot/firmware/meta-data
-target::replace TARGET_RELEASE "${TARGET_RELEASE}" /build/rootfs/boot/firmware/meta-data
-target::replace TARGET_DIST_NAME "${TARGET_DIST_NAME}" /build/rootfs/boot/firmware/meta-data
-target::replace TARGET_DIST_REPO "${TARGET_DIST_REPO}" /build/rootfs/boot/firmware/meta-data
-target::replace TARGET_HOSTNAME "${TARGET_HOSTNAME}" /build/rootfs/boot/firmware/meta-data
-target::replace TARGET_TIMEZONE "${TARGET_TIMEZONE}" /build/rootfs/boot/firmware/meta-data
+    target::replace TARGET_DIST_NAME "${TARGET_DIST_NAME}" \
+        /build/rootfs/boot/firmware/meta-data
 
-################################################################################
-# Set timezone                                                                 #
-################################################################################
+    target::replace TARGET_DIST_REPO "${TARGET_DIST_REPO}" \
+        /build/rootfs/boot/firmware/meta-data
 
-target::replace TARGET_TIMEZONE "${TARGET_TIMEZONE}" /build/rootfs/boot/firmware/user-data
+    target::replace TARGET_HOSTNAME "${TARGET_HOSTNAME}" \
+        /build/rootfs/boot/firmware/meta-data
 
-################################################################################
-# Set hostname                                                                 #
-################################################################################
+    target::replace TARGET_TIMEZONE "${TARGET_TIMEZONE}" \
+        /build/rootfs/boot/firmware/meta-data
 
-target::replace TARGET_HOSTNAME "${TARGET_HOSTNAME}" /build/rootfs/boot/firmware/user-data
+    ############################################################################
+    # Set timezone                                                             #
+    ############################################################################
 
-################################################################################
-# Generate password hash                                                       #
-################################################################################
+    target::replace TARGET_TIMEZONE "${TARGET_TIMEZONE}" \
+        /build/rootfs/boot/firmware/user-data
 
-log::debug "Updating cloud-init user accounts config"
+    ############################################################################
+    # Set hostname                                                             #
+    ############################################################################
 
-# Get or set the password hash for the user account
-TARGET_USER_PASSWORD_HASH="${TARGET_USER_PASSWORD_HASH:-"$(mkpasswd --method=SHA-512 --rounds=500000 --stdin <<<"${TARGET_USER_PASS}")"}"
+    target::replace TARGET_HOSTNAME "${TARGET_HOSTNAME}" \
+        /build/rootfs/boot/firmware/user-data
 
-################################################################################
-# Update user in cloud-init user config                                        #
-################################################################################
+    ############################################################################
+    # Generate password hash                                                   #
+    ############################################################################
 
-target::replace TARGET_USER_NAME "${TARGET_USER_NAME}" /build/rootfs/boot/firmware/user-data
-target::replace TARGET_USER_PASSWORD_HASH "${TARGET_USER_PASSWORD_HASH}" /build/rootfs/boot/firmware/user-data
-target::replace TARGET_USER_SSH_PUBKEY "${TARGET_USER_SSH_PUBKEY}" /build/rootfs/boot/firmware/user-data
+    log::debug "Updating cloud-init user accounts config"
 
-################################################################################
-# Install cloud-init configuration                                             #
-################################################################################
+    # Get or set the password hash for the user account
+    TARGET_USER_PASSWORD_HASH="${TARGET_USER_PASSWORD_HASH:-"$(
+        mkpasswd --method=SHA-512 --rounds=500000 --stdin <<<"${TARGET_USER_PASS}"
+    )"}"
 
-log::debug "Updating cloud-init configuration in /etc/cloud"
+    ############################################################################
+    # Update user in cloud-init user config                                    #
+    ############################################################################
 
-install -m 644 files/cloud.cfg /build/rootfs/etc/cloud/
-install -m 644 files/cloud.cfg.d/* /build/rootfs/etc/cloud/cloud.cfg.d/
-install -m 644 files/cloud-init.service /build/rootfs/lib/systemd/system/cloud-init.service
+    target::replace TARGET_USER_NAME "${TARGET_USER_NAME}" \
+        /build/rootfs/boot/firmware/user-data
+
+    target::replace TARGET_USER_PASSWORD_HASH "${TARGET_USER_PASSWORD_HASH}" \
+        /build/rootfs/boot/firmware/user-data
+
+    target::replace TARGET_USER_SSH_PUBKEY "${TARGET_USER_SSH_PUBKEY}" \
+        /build/rootfs/boot/firmware/user-data
+
+    ############################################################################
+    # Install cloud-init configuration                                         #
+    ############################################################################
+
+    log::debug "Updating cloud-init configuration in /etc/cloud"
+
+    install -m 644 files/cloud.cfg \
+        /build/rootfs/etc/cloud/
+
+    install -m 644 files/cloud.cfg.d/* \
+        /build/rootfs/etc/cloud/cloud.cfg.d/
+
+    install -m 644 files/cloud-init.service \
+        /build/rootfs/lib/systemd/system/cloud-init.service
+
+}
+
+cloudinit::main "${@}"
 
 ################################################################################
 #                                                                              #
