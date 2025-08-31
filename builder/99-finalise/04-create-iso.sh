@@ -60,28 +60,28 @@ function create_iso::main() {
             -s /build/rootfs \
             --exclude var/cache/apt/archives \
             --exclude boot/firmware \
-            --exclude data/ \
+            --exclude home/ \
             --block-size=1 |
             cut -f 1
     )"
 
-    # The size of the data partition
-    DATA_SIZE="$(
+    # The size of the home partition
+    HOME_SIZE="$(
         du \
             -x \
             --apparent-size \
-            -s /build/rootfs/data \
+            -s /build/rootfs/home \
             --block-size=1 |
             cut -f 1
     )"
 
-    # Add margins for root and data partitions
+    # Add margins for root and home partitions
     ROOT_MARGIN="$(echo "(${ROOT_SIZE} * 0.3 + 500 * 1024 * 1024) / 1" | bc)"
-    DATA_MARGIN="$(echo "(${DATA_SIZE} * 0.3 + 500 * 1024 * 1024) / 1" | bc)"
+    HOME_MARGIN="$(echo "(${HOME_SIZE} * 0.3 + 500 * 1024 * 1024) / 1" | bc)"
 
     # Align and round up partition sizes
     ROOT_PART_SIZE="$(((ROOT_SIZE + ROOT_MARGIN + ALIGN - 1) / ALIGN * ALIGN))"
-    DATA_PART_SIZE="$(((DATA_SIZE + DATA_MARGIN + ALIGN - 1) / ALIGN * ALIGN))"
+    HOME_PART_SIZE="$(((HOME_SIZE + HOME_MARGIN + ALIGN - 1) / ALIGN * ALIGN))"
 
     # Calculate partition start/end sectors
     BOOT_PART_START="$((ALIGN / 512))" # 8 MB start (sector 16384)
@@ -90,11 +90,11 @@ function create_iso::main() {
     ROOT_PART_START="$((BOOT_PART_END + 1))"
     ROOT_PART_END="$((ROOT_PART_START + ROOT_PART_SIZE / 512 - 1))"
 
-    DATA_PART_START="$((ROOT_PART_END + GAP_SIZE / 512 + 1))"
-    DATA_PART_END="$((DATA_PART_START + DATA_PART_SIZE / 512 - 1))"
+    HOME_PART_START="$((ROOT_PART_END + GAP_SIZE / 512 + 1))"
+    HOME_PART_END="$((HOME_PART_START + HOME_PART_SIZE / 512 - 1))"
 
     # Total image size (aligned to 8 MB)
-    TARGET_IMAGE_SIZE="$(((DATA_PART_END + ALIGN / 512) * 512))"
+    TARGET_IMAGE_SIZE="$(((HOME_PART_END + ALIGN / 512) * 512))"
 
     # Create sparse image file
     truncate -s "${TARGET_IMAGE_SIZE}" /build/image.img
@@ -104,7 +104,7 @@ function create_iso::main() {
     parted --script /build/image.img mklabel msdos
     parted --script /build/image.img unit B mkpart primary fat32 "${BOOT_PART_START}s" "${BOOT_PART_END}s"
     parted --script /build/image.img unit B mkpart primary ext4 "${ROOT_PART_START}s" "${ROOT_PART_END}s"
-    parted --script /build/image.img unit B mkpart primary ext4 "${DATA_PART_START}s" "${DATA_PART_END}s"
+    parted --script /build/image.img unit B mkpart primary ext4 "${HOME_PART_START}s" "${HOME_PART_END}s"
 
     ############################################################################
     # Create a filesystem inside the image loop device                         #
@@ -116,7 +116,7 @@ function create_iso::main() {
 
     BOOT_DEV="${LOOP_DEV}p1"
     ROOT_DEV="${LOOP_DEV}p2"
-    DATA_DEV="${LOOP_DEV}p3"
+    HOME_DEV="${LOOP_DEV}p3"
 
     if [[ "${BOOT_SIZE}" -lt 134742016 ]]; then
         FAT_SIZE=16
@@ -126,7 +126,7 @@ function create_iso::main() {
 
     mkdosfs -n bootfs -F "${FAT_SIZE}" -s 4 -v "${BOOT_DEV}" >/dev/null
     mkfs.ext4 -L rootfs -O "^huge_file,^64bit" "${ROOT_DEV}" >/dev/null
-    mkfs.ext4 -L datafs -O "^huge_file,^64bit" "${DATA_DEV}" >/dev/null
+    mkfs.ext4 -L homefs -O "^huge_file,^64bit" "${HOME_DEV}" >/dev/null
 
     ############################################################################
     # Mount root filesystem on dir                                             #
@@ -149,10 +149,10 @@ function create_iso::main() {
     # Mount /boot/firmware filesystem in mounted root filesystem               #
     ############################################################################
 
-    log::debug "Mount /data filesystem in root filesystem"
+    log::debug "Mount /home filesystem in root filesystem"
 
-    mkdir -p /build/image/data
-    mount -v "${DATA_DEV}" /build/image/data -t ext4
+    mkdir -p /build/image/home
+    mount -v "${HOME_DEV}" /build/image/home -t ext4
 
     ############################################################################
     # Copy our chrooted rootfs inside our loopback device                      #

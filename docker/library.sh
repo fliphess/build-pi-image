@@ -275,11 +275,6 @@ function builder::on_chroot() {
         mount --bind /sys "${rootfs}/sys"
     fi
 
-    # Mount /home  in chroot
-    if ! mount | grep -q "$(realpath "${rootfs}"/home)"; then
-        mount --bind "${rootfs}/data/home" "${rootfs}/home"
-    fi
-
     # Mount /run as tmpfs in chroot
     if ! mount | grep -q "$(realpath "${rootfs}"/run)"; then
         mount -t tmpfs tmpfs "${rootfs}/run"

@@ -81,7 +81,7 @@ function finalize::main() {
     ############################################################################
 
     ROOT_DEV="$(findmnt -n -o SOURCE --target /build/image)"
-    DATA_DEV="$(findmnt -n -o SOURCE --target /build/image/data)"
+    HOME_DEV="$(findmnt -n -o SOURCE --target /build/image/home)"
 
     ############################################################################
     # Unmount root filesystem                                                  #
@@ -98,7 +98,7 @@ function finalize::main() {
     log::debug "Making image root filesystem sparse: Zero out partitions"
 
     zerofree "${ROOT_DEV}"
-    zerofree "${DATA_DEV}"
+    zerofree "${HOME_DEV}"
 
     ############################################################################
     # Unmount image file                                                       #

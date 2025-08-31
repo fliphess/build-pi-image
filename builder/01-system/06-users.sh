@@ -69,7 +69,7 @@ EOF
     log::debug "Adding admin user to groups"
 
     builder::on_chroot /build/rootfs <<-EOF
-        for GRP in input spi i2c gpio smbgroup pi; do
+        for GRP in input spi i2c gpio smbgroup; do
            groupadd -f -r "\$GRP"
         done
 

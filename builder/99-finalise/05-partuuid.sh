@@ -28,10 +28,10 @@ function partuuid::main() {
 
     log::debug "Getting image id from mounted image file"
 
-    IMGID="$( \
-        dd if=/build/image.img skip=440 bs=1 count=4 2>/dev/null \
-            | xxd -e \
-            | cut -f 2 -d ' ' \
+    IMGID="$(
+        dd if=/build/image.img skip=440 bs=1 count=4 2>/dev/null |
+            xxd -e |
+            cut -f 2 -d ' '
     )"
 
     ############################################################################
@@ -42,7 +42,7 @@ function partuuid::main() {
 
     BOOT_PARTUUID="${IMGID}-01"
     ROOT_PARTUUID="${IMGID}-02"
-    DATA_PARTUUID="${IMGID}-03"
+    HOME_PARTUUID="${IMGID}-03"
 
     ############################################################################
     # Update fstab with image id settings for both partitions                  #
@@ -58,8 +58,8 @@ function partuuid::main() {
         "PARTUUID=${ROOT_PARTUUID}" \
         "/build/image/etc/fstab"
 
-    target::replace "DATADEV" \
-        "PARTUUID=${DATA_PARTUUID}" \
+    target::replace "HOMEDEV" \
+        "PARTUUID=${HOME_PARTUUID}" \
         "/build/image/etc/fstab"
 
     ############################################################################

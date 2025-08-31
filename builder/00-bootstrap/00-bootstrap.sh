@@ -29,7 +29,7 @@ function bootstrap::main() {
         log::debug "Running debootstrap for ${TARGET_RELEASE}"
 
         mkdir -p /build/rootfs
-        mkdir -p /build/rootfs/data/{code,home,shared,storage}
+        mkdir -p /build/rootfs/home/{code,shared,storage,docker}
 
         if ! builder::bootstrap /build/rootfs; then
             exit::error "Bootstrap failed!"

@@ -43,9 +43,9 @@ function samba::main() {
         fi
 
         # Create samba directories
-        mkdir -p /data/storage /data/shared /data/code
-        chown -R root:smbgroup /data/storage /data/shared /data/code
-        chmod -R 770 /data/storage /data/shared /data/code
+        mkdir -p /home/storage /home/shared /home/code
+        chown -R root:smbgroup /home/storage /home/shared /home/code
+        chmod -R 770 /home/storage /home/shared /home/code
 EOF
 
 }
