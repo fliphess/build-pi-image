@@ -70,20 +70,6 @@ HostKey /etc/ssh/ssh_host_rsa_key
 EOF
 
     ############################################################################
-    # Enable services                                                          #
-    ############################################################################
-
-    log::debug "Enable SSH at boot"
-
-    builder::on_chroot /build/rootfs <<-EOF
-        systemctl enable ssh.service
-        systemctl enable sshd-keygen.service
-
-        systemctl disable regenerate_ssh_host_keys.service
-        systemctl mask regenerate_ssh_host_keys.service
-EOF
-
-    ############################################################################
     # Remove pi from sudoers                                                   #
     ############################################################################
 

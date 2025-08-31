@@ -1,7 +1,7 @@
+alsa-ucm-conf
 apparmor
 apparmor-utils
 arping
-alsa-ucm-conf
 autoconf
 automake
 avahi-daemon
@@ -80,6 +80,7 @@ linux-image-rpi-2712
 linux-image-rpi-v8
 localepurge
 locales
+log2ram
 man-db
 manpages-dev
 moreutils
@@ -121,7 +122,6 @@ raspi-utils
 rfkill
 rpi-eeprom
 rpi-loop-utils
-rpi-swap
 rpi-update
 rsync
 samba

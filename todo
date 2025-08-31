@@ -7,33 +7,18 @@
 - Fix boot loop after upgrade to trixie in qemu
 
 - Create separate module for dotfiles (cli util)
+
 - Add dotfiles, toolset and required packages in /home/flip
 
 ## Separate data directory, readonly root filesystem
-- Create a third, ext4 partition on the iso called /data and resize to max disk
-  - Use overlay for root fs
-  - Make the second, root partition static
-  - Mount / readonly
-  - Move some writable directories to /data
-
 
 - Readonly root filesystem
-  - Timesysncd needs writeable mount for files
-  - For services that have it: Disable private tmp: Use tmpfs mount /tmp
-  - Disable crons that update apt-daily, mandb update
-  - Check other systemd timers and oldskool-cronjobs
   - Move spool directories to tmpfs
-  - /var/log to tmpfs
   - disable journald or limit size
   - logrotate state
   - sudo state
 
 https://www.dzombak.com/blog/2024/03/running-a-raspberry-pi-with-a-read-only-root-filesystem/
-
-
-cloud-init network disrupts apt
-
-- Create a tarbal of the rootfs after unmounting all filesystems and copy to /deploy
 
 
 
@@ -46,6 +31,7 @@ cloud-init network disrupts apt
 - Isolate bootstrap and package install + image creation (last step) from the build
 - Allow a way to build of an already bootstrapped build
 
+- Create a tarbal of the rootfs after unmounting all filesystems and copy to /deploy
 
 ################################################################################
 # Stage 1: Personal optimizations                                              #

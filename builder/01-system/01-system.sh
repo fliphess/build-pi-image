@@ -23,6 +23,7 @@ function system::main() {
     ############################################################################
 
     log::debug "Installing /etc/fstab"
+
     install -v -m 644 files/fstab /build/rootfs/etc/fstab
 
     ############################################################################
@@ -30,13 +31,42 @@ function system::main() {
     ############################################################################
 
     log::debug "Installing /etc/mtab"
+
     ln -nsf /proc/mounts /build/rootfs/etc/mtab
+
+    ############################################################################
+    # Setup zram swap                                                          #
+    ############################################################################
+
+    log::debug "Configure zram swap"
+
+    install -v -m 644 files/zram.default \
+        /build/rootfs/etc/default/zramswap
+
+    ############################################################################
+    # Setup zram logging                                                       #
+    ############################################################################
+
+    log::debug "Configure zram logs"
+
+    install -v -m 644 files/log2ram.conf \
+        /build/rootfs/etc/log2ram.conf
+
+    ############################################################################
+    # Expand /home filesystem at first boot                                    #
+    ############################################################################
+
+    log::debug "Installing /home resize script"
+
+    install -v -m 644 files/growfs-home.service \
+        /build/rootfs/etc/systemd/system/growfs-home.service
 
     ############################################################################
     # Install /etc/motd                                                        #
     ############################################################################
 
     log::debug "Installing /etc/motd"
+
     install -v -m 644 files/motd /build/rootfs/etc/
 
     ############################################################################
@@ -44,29 +74,9 @@ function system::main() {
     ############################################################################
 
     log::debug "Installing sysctl config"
-    install -v -m 644 files/sysctl.conf /build/rootfs/etc/sysctl.d/50-raspi.conf
 
-    ############################################################################
-    # Setup zram                                                               #
-    ############################################################################
-
-    if [[ "${ENABLE_ZRAM:-0}" == "1" ]]; then
-        log::debug "Configuring zRam"
-
-        install -v -m 644 files/zram.default /build/rootfs/etc/default/zramswap
-
-        builder::on_chroot /build/rootfs <<-EOF
-            systemctl enable zramswap.service
-EOF
-    else
-        log::debug "Disabling zramswap"
-
-        builder::on_chroot /build/rootfs <<-EOF
-            systemctl disable zramswap.service
-            systemctl mask zramswap.service
-EOF
-
-    fi
+    install -v -m 644 files/sysctl.conf \
+        /build/rootfs/etc/sysctl.d/50-raspi.conf
 
     ############################################################################
     # Udev                                                                     #
@@ -75,7 +85,8 @@ EOF
     if [[ "${*}" =~ --qemu ]]; then
         log::debug "Setup udev for qemu"
 
-        install -m 644 files/90-qemu.rules /build/rootfs/etc/udev/rules.d/
+        install -m 644 files/90-qemu.rules \
+            /build/rootfs/etc/udev/rules.d/
     fi
 
     ############################################################################
@@ -104,13 +115,15 @@ EOF
     # Disable forward to syslog                                                #
     ############################################################################
 
-    log::debug "Disable forward logging from journald to syslog"
+    log::debug "Configure journald"
 
     mkdir -p /build/rootfs/etc/systemd/journald.conf.d
 
-    cat >/build/rootfs/etc/systemd/journald.conf.d/030-no-syslog.conf <<-EOF
+    cat >/build/rootfs/etc/systemd/journald.conf.d/099-piconfig.conf <<-EOF
 [Journal]
 ForwardToSyslog=no
+SystemKeepFree=25M
+SystemMaxUse=20M
 EOF
 
     ############################################################################
@@ -172,16 +185,6 @@ EOF
 
     install -m 644 files/90-alsa-restore.rules /build/rootfs/etc/udev/rules.d/
 
-    ############################################################################
-    # Disable services                                                         #
-    ############################################################################
-
-    log::debug "Disable unused common services"
-
-    builder::on_chroot /build/rootfs <<-EOF
-        systemctl mask rsyslog.service
-        systemctl mask tmp.mount
-EOF
 }
 
 system::main "${@}"

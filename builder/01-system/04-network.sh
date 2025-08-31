@@ -27,6 +27,19 @@ function network::main() {
     install -m 644 files/resolv.conf /build/rootfs/etc/
 
     ############################################################################
+    # Configure NetworkManager                                                 #
+    ############################################################################
+
+    log::debug "Configure networkmanager"
+
+    cat >/build/rootfs/var/lib/NetworkManager/NetworkManager.state <<-EOF
+[main]
+NetworkingEnabled=true
+WirelessEnabled=true
+WirelessHardwareEnabled=true
+EOF
+
+    ############################################################################
     # Set hostname                                                             #
     ############################################################################
 
@@ -74,53 +87,6 @@ EOF
     for addr in 107d50c000.serial 3f215040.serial 20215040.serial fe215040.serial soc; do
         echo 0 >"/build/rootfs/var/lib/systemd/rfkill/platform-${addr}:bluetooth"
     done
-
-    ############################################################################
-    # Mask and disable networkd and other network services                     #
-    ############################################################################
-
-    log::debug "Disable unused or conflicting network services"
-
-    declare -a disabled=(
-        dhcpcd.service
-        systemd-resolved.service
-        systemd-networkd.service
-        systemd-networkd.socket
-        systemd-networkd-wait-online.service
-        systemd-networkd-wait-online@.service
-        NetworkManager-wait-online.service
-    )
-
-    for service in "${disabled[@]}"; do
-        builder::on_chroot /build/rootfs <<-EOF
-            systemctl is-enabled --quiet ${service} && systemctl disable --no-reload ${service}
-            systemctl mask ${service}
-EOF
-    done
-
-    ############################################################################
-    # Configure NetworkManager                                                 #
-    ############################################################################
-
-    log::debug "Configure networkmanager"
-
-    cat >/build/rootfs/var/lib/NetworkManager/NetworkManager.state <<-EOF
-[main]
-NetworkingEnabled=true
-WirelessEnabled=true
-WirelessHardwareEnabled=true
-EOF
-
-    ############################################################################
-    # Enable network services                                                  #
-    ############################################################################
-
-    log::debug "Enable network services at boot time"
-
-    builder::on_chroot /build/rootfs <<-EOF
-        systemctl enable NetworkManager.service
-        systemctl enable rfkill-unblock.service
-EOF
 
     ############################################################################
     # Disable wifi-check.sh                                                    #

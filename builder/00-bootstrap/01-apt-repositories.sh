@@ -107,6 +107,32 @@ function repositories::main() {
     fi
 
     ############################################################################
+    # Configure GPG key for log2ram                                            #
+    ############################################################################
+
+    log::debug "Installing azlux gpg key in keyring"
+
+    curl "${curl_args[@]}" \
+        --output /build/azlux-archive-keyring.gpg \
+        "https://azlux.fr/repo.gpg"
+
+    install -m 644 /build/azlux-archive-keyring.gpg \
+        /build/rootfs/usr/share/keyrings/azlux-archive-keyring.gpg
+
+    ############################################################################
+    # Setup azlux sources                                                      #
+    ############################################################################
+
+    log::debug "Setup azlux apt sources file"
+
+    install -m 644 files/azlux.sources /build/rootfs/etc/apt/sources.list.d/
+
+    log::debug "Replace placeholders in apt source files"
+
+    target::replace "RELEASE" "${TARGET_RELEASE}" \
+        /build/rootfs/etc/apt/sources.list.d/azlux.sources
+
+    ############################################################################
     # Configure GPG key for tailscale                                          #
     ############################################################################
 
