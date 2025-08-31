@@ -425,7 +425,6 @@ function builder::ensure_loopdev_partitions() {
     fi
 }
 
-
 export -f builder::ensure_loopdev_partitions
 
 ################################################################################
@@ -439,7 +438,7 @@ function builder::get_ready_loopdev() {
 
     until [[ "${tries}" -ge "${max}" ]]; do
         losetup --detach-all
-        loop="$(losetup --show --find --partscan /build/image.img )"
+        loop="$(losetup --show --find --partscan /build/image.img)"
         builder::ensure_loopdev_partitions "${loop}"
 
         local all_ready=true
@@ -468,7 +467,6 @@ function builder::get_ready_loopdev() {
 
 export -f builder::get_ready_loopdev
 
-
 ################################################################################
 # Fsck and resize partition                                                    #
 ################################################################################
@@ -485,12 +483,14 @@ function builder::fsck_and_resize_partition() {
     # disable errexit locally; handle errors explicitly
     set +e
 
-    while (( attempt < max_attempts )); do
+    while ((attempt < max_attempts)); do
         # attach image to a loop device (capture stdout)
         loopdev="$(losetup --find --show --partscan /build/image.img 2>/dev/null)"
         rc=$?
-        if (( rc != 0 )) || [[ -z "${loopdev}" ]]; then
-            ((attempt++)); sleep 1; continue
+        if ((rc != 0)) || [[ -z "${loopdev}" ]]; then
+            ((attempt++))
+            sleep 1
+            continue
         fi
 
         # ensure partition nodes are (re)created; ignore its exit code here
@@ -500,11 +500,11 @@ function builder::fsck_and_resize_partition() {
         # wait for the partition node to appear and be readable
         ready=false
         wait=0
-        while (( wait < 30 )); do
+        while ((wait < 30)); do
             if [[ -n "${partdev:-}" ]] && [[ -b "${partdev}" ]]; then
                 dd if="${partdev}" bs=512 count=1 of=/dev/null status=none 2>/dev/null
                 rc=$?
-                if (( rc == 0 )); then
+                if ((rc == 0)); then
                     ready=true
                     break
                 fi
@@ -523,16 +523,20 @@ function builder::fsck_and_resize_partition() {
         if [[ "${ready}" != true ]]; then
             log::warning "Partition ${partdev:-<unset>} not ready after ${wait}s, retrying"
             losetup -d "${loopdev}" >/dev/null 2>&1 || true
-            ((attempt++)); sleep 1; continue
+            ((attempt++))
+            sleep 1
+            continue
         fi
 
         # run non-interactive fsck; retry on failure
         e2fsck -f -y "${partdev}" >/dev/null 2>&1
         rc=$?
-        if (( rc != 0 )); then
+        if ((rc != 0)); then
             log::warning "e2fsck failed on ${partdev}, retrying"
             losetup -d "${loopdev}" >/dev/null 2>&1 || true
-            ((attempt++)); sleep 1; continue
+            ((attempt++))
+            sleep 1
+            continue
         fi
 
         # resize logic
@@ -544,34 +548,40 @@ function builder::fsck_and_resize_partition() {
             if [[ -z "${dev_bytes}" ]]; then
                 log::warning "blockdev failed for ${partdev}, retrying"
                 losetup -d "${loopdev}" >/dev/null 2>&1 || true
-                ((attempt++)); sleep 1; continue
+                ((attempt++))
+                sleep 1
+                continue
             fi
 
-            dev_blocks=$(( dev_bytes / bsize ))
-            target_blocks=$(( target_bytes / bsize ))
+            dev_blocks=$((dev_bytes / bsize))
+            target_blocks=$((target_bytes / bsize))
 
-            if (( target_blocks > dev_blocks )); then
+            if ((target_blocks > dev_blocks)); then
                 log::warning "Requested target (${target_blocks}) > device blocks (${dev_blocks}), skipping resize"
             else
                 # one-block slack to avoid off-by-one issues
-                if (( target_blocks > 1 )); then
-                    target_blocks=$(( target_blocks - 1 ))
+                if ((target_blocks > 1)); then
+                    target_blocks=$((target_blocks - 1))
                 fi
                 resize2fs -f "${partdev}" "${target_blocks}" >/dev/null 2>&1
                 rc=$?
-                if (( rc != 0 )); then
+                if ((rc != 0)); then
                     log::warning "resize2fs failed on ${partdev}, retrying"
                     losetup -d "${loopdev}" >/dev/null 2>&1 || true
-                    ((attempt++)); sleep 1; continue
+                    ((attempt++))
+                    sleep 1
+                    continue
                 fi
             fi
         else
             resize2fs -M "${partdev}" >/dev/null 2>&1
             rc=$?
-            if (( rc != 0 )); then
+            if ((rc != 0)); then
                 log::warning "minimal resize failed on ${partdev}, retrying"
                 losetup -d "${loopdev}" >/dev/null 2>&1 || true
-                ((attempt++)); sleep 1; continue
+                ((attempt++))
+                sleep 1
+                continue
             fi
         fi
 

@@ -8,7 +8,6 @@
 
 - Create separate module for dotfiles (cli util)
 - Add dotfiles, toolset and required packages in /home/flip
-- Reduce the size of the image
 
 ## Separate data directory, readonly root filesystem
 - Create a third, ext4 partition on the iso called /data and resize to max disk

@@ -28,10 +28,10 @@ function partuuid::main() {
 
     log::debug "Getting image id from mounted image file"
 
-    IMGID="$(
-        dd if="/build/image.img/" skip=440 bs=1 count=4 2>/dev/null |
-            xxd -e |
-            cut -f 2 -d' '
+    IMGID="$( \
+        dd if=/build/image.img skip=440 bs=1 count=4 2>/dev/null \
+            | xxd -e \
+            | cut -f 2 -d ' ' \
     )"
 
     ############################################################################
