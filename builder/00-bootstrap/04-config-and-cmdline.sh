@@ -76,7 +76,7 @@ function config::main() {
         ln -s firmware/cmdline.txt /build/rootfs/boot/cmdline.txt
     fi
 
-    if [[ ! -L /build/rootfs/boot/overlays ]]; then
+    if [[ ! -L /build/rootfs/boot/config.txt ]]; then
         log::debug "Symlinking config.txt in /boot to /boot/firmware"
 
         ln -s firmware/config.txt /build/rootfs/boot/config.txt

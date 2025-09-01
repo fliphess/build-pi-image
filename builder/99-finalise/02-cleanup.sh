@@ -35,8 +35,6 @@ function cleanup::main() {
         "/dev/null:/var/log/apt/term.log"
         "/dev/null:/var/log/dpkg.log"
 
-        "/run/wtmp:/var/log/wtmp"
-        "/run/lastlog:/var/log/lastlog"
     )
 
     local from to
@@ -96,6 +94,9 @@ function cleanup::main() {
     ############################################################################
 
     echo uninitialized >/build/rootfs/etc/machine-id
+
+    cat /dev/null >/build/rootfs/var/log/wtmp
+    cat /dev/null >/build/rootfs/var/log/lastlog
 
     ############################################################################
     # Remove old log files                                                     #

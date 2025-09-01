@@ -20,6 +20,7 @@ cifs-utils
 cloud-guest-utils
 cloud-init
 cmake
+crda
 colordiff
 console-setup
 containerd.io
@@ -149,6 +150,7 @@ vim
 w3m
 wget
 whois
+wireless-regdb
 wireless-tools
 wpasupplicant
 yamllint
