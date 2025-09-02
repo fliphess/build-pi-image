@@ -25,28 +25,6 @@ function cleanup::main() {
     fi
 
     ############################################################################
-    # Symlink log files to /dev/null                                           #
-    ############################################################################
-
-    log::debug "Symlink files to dev null"
-
-    local -a symlink=(
-        "/dev/null:/var/log/apt/history.log"
-        "/dev/null:/var/log/apt/term.log"
-        "/dev/null:/var/log/dpkg.log"
-
-    )
-
-    local from to
-
-    for line in "${symlink[@]}"; do
-        from="$(cut -d: -f1 <<<"${line}")"
-        to="$(cut -d: -f2 <<<"${line}")"
-
-        ln -nsf "${from}" "/build/rootfs${to}"
-    done
-
-    ############################################################################
     # Remove leftover files                                                    #
     ############################################################################
 
