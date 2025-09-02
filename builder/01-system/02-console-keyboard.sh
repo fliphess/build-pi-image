@@ -13,37 +13,48 @@ source library.sh || exit 1
 source /config || exit 1
 
 ################################################################################
-# Do console setup                                                             #
+#                                                                              #
 ################################################################################
 
-log::debug "Setup console configuration"
+function console::main() {
 
-sed -i 's/^FONTFACE=.*/FONTFACE=""/;s/^FONTSIZE=.*/FONTSIZE=""/' /build/rootfs/etc/default/console-setup
+    ############################################################################
+    # Do console setup                                                         #
+    ############################################################################
 
-#
-################################################################################
-# Console settings                                                             #
-################################################################################
+    log::debug "Setup console configuration"
 
-log::debug "Setup font and keyboard settings for console"
+    sed -i 's/^FONTFACE=.*/FONTFACE=""/;s/^FONTSIZE=.*/FONTSIZE=""/' \
+        /build/rootfs/etc/default/console-setup
 
-builder::on_chroot /build/rootfs <<EOF
-setupcon --force --save-only -v
+    ############################################################################
+    # Console settings                                                         #
+    ############################################################################
+
+    log::debug "Setup font and keyboard settings for console"
+
+    builder::on_chroot /build/rootfs <<-EOF
+        setupcon --force --save-only -v
 EOF
 
-################################################################################
-# Configure keyboard                                                           #
-################################################################################
+    ############################################################################
+    # Configure keyboard                                                       #
+    ############################################################################
 
-log::debug "Setup default settings for keyboard"
+    log::debug "Setup default settings for keyboard"
 
-target::replace "PLACEHOLDER" "" /build/rootfs/etc/default/keyboard
+    target::replace "PLACEHOLDER" "" /build/rootfs/etc/default/keyboard
 
-log::debug "Execute keyboard configuration"
+    log::debug "Execute keyboard configuration"
 
-builder::on_chroot /build/rootfs <<EOF
-DEBIAN_FRONTEND=noninteractive dpkg-reconfigure keyboard-configuration console-setup
+    builder::on_chroot /build/rootfs <<-EOF
+        DEBIAN_FRONTEND=noninteractive
+        dpkg-reconfigure keyboard-configuration console-setup
 EOF
+
+}
+
+console::main "${@}"
 
 ################################################################################
 #                                                                              #

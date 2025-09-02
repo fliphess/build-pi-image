@@ -7,8 +7,20 @@
 - Fix boot loop after upgrade to trixie in qemu
 
 - Create separate module for dotfiles (cli util)
+
 - Add dotfiles, toolset and required packages in /home/flip
-- Reduce the size of the image
+
+## Separate data directory, readonly root filesystem
+
+- Readonly root filesystem
+  - Move spool directories to tmpfs
+  - disable journald or limit size
+  - logrotate state
+  - sudo state
+
+https://www.dzombak.com/blog/2024/03/running-a-raspberry-pi-with-a-read-only-root-filesystem/
+
+
 
 ################################################################################
 # Build improvements                                                           #
@@ -19,6 +31,7 @@
 - Isolate bootstrap and package install + image creation (last step) from the build
 - Allow a way to build of an already bootstrapped build
 
+- Create a tarbal of the rootfs after unmounting all filesystems and copy to /deploy
 
 ################################################################################
 # Stage 1: Personal optimizations                                              #
@@ -40,12 +53,6 @@ Create easy startup utility for:
 # Longterm                                                                     #
 ################################################################################
 
-## Separate data directory, readonly root filesystem
-- Create a third, ext4 partition on the iso called /data and resize to max disk
-  - Use overlay for root fs
-  - Make the second, root partition static
-  - Mount / readonly
-  - Move some writable directories to /data
 
 - Setup secure boot: https://github.com/raspberrypi/rpi-sb-provisioner
 - Setup packer for this repo: https://github.com/jsiebens/rpi-cloud-init

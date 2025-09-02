@@ -18,33 +18,39 @@ declare TARGET_ADMIN_PASS="${TARGET_ADMIN_PASS:-}"
 declare TARGET_USER_NAME="${TARGET_USER_NAME:-}"
 declare TARGET_USER_PASS="${TARGET_USER_PASS:-}"
 
-################################################################################
-# SAMBA                                                                        #
-################################################################################
+function samba::main() {
 
-log::debug "Configuring Samba"
+    ############################################################################
+    # SAMBA                                                                    #
+    ############################################################################
 
-# Copy config in place
-install -m 644 files/smb.conf /build/rootfs/etc/samba/smb.conf
+    log::debug "Configuring Samba"
 
-################################################################################
-# Create groups and directories                                                #
-################################################################################
+    # Copy config in place
+    install -m 644 files/smb.conf /build/rootfs/etc/samba/smb.conf
 
-builder::on_chroot /build/rootfs <<-EOF
-# Add samba group
-groupadd smbgroup
+    ############################################################################
+    # Create groups and directories                                            #
+    ############################################################################
 
-# If admin user is configured: Allow samba
-if [ -n "${TARGET_ADMIN_PASS}" ] && [ -n "${TARGET_ADMIN_NAME}" ]; then
-    usermod -aG smbgroup ${TARGET_ADMIN_NAME}
-fi
+    builder::on_chroot /build/rootfs <<-EOF
+        # Add samba group
+        groupadd smbgroup
 
-# Create samba directories
-mkdir -p /data/storage /data/shared /data/code
-chown -R root:smbgroup /data/storage /data/shared /data/code
-chmod -R 770 /data/storage /data/shared /data/code
+        # If admin user is configured: Allow samba
+        if [ -n "${TARGET_ADMIN_PASS}" ] && [ -n "${TARGET_ADMIN_NAME}" ]; then
+            usermod -aG smbgroup ${TARGET_ADMIN_NAME}
+        fi
+
+        # Create samba directories
+        mkdir -p /home/storage /home/shared /home/code
+        chown -R root:smbgroup /home/storage /home/shared /home/code
+        chmod -R 770 /home/storage /home/shared /home/code
 EOF
+
+}
+
+samba::main "${@}"
 
 ################################################################################
 #                                                                              #

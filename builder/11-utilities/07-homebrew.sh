@@ -12,36 +12,41 @@ source library.sh || exit 1
 # shellcheck source=/dev/null
 source /config || exit 1
 
-################################################################################
-# Install homebrew                                                             #
-################################################################################
+function homebrew::main() {
 
-log::debug "Installing homebrew linuxbrew"
+    ############################################################################
+    # Install homebrew                                                         #
+    ############################################################################
 
-# Bypass check for root
-touch /build/rootfs/.dockerenv
+    log::debug "Installing homebrew linuxbrew"
 
-# Create src directory
-mkdir -p /build/rootfs/usr/src/homebrew
+    # Bypass check for root
+    touch /build/rootfs/.dockerenv
 
-# Download homebrew.sh installer
-curl_args=(--fail --silent --show-error --location)
+    # Create src directory
+    mkdir -p /build/rootfs/usr/src/homebrew
 
-curl "${curl_args[@]}" \
-    https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh \
-    --output /build/homebrew.sh
+    # Download homebrew.sh installer
+    curl_args=(--fail --silent --show-error --location)
 
-# Install homebrew.sh installer
-install -v -m 755 /build/homebrew.sh /build/rootfs/usr/src/homebrew/
+    curl "${curl_args[@]}" \
+        https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh \
+        --output /build/homebrew.sh
 
-# Run homebrew installer
-builder::on_chroot /build/rootfs <<-EOF
-    export PATH="/home/linuxbrew/.linuxbrew/bin:\${PATH}"
-    yes | bash /usr/src/homebrew/homebrew.sh
+    # Install homebrew.sh installer
+    install -v -m 755 /build/homebrew.sh /build/rootfs/usr/src/homebrew/
+
+    # Run homebrew installer
+    builder::on_chroot /build/rootfs <<-EOF
+        export PATH="/home/linuxbrew/.linuxbrew/bin:\${PATH}"
+        yes | bash /usr/src/homebrew/homebrew.sh
 EOF
 
-# Remove bypass
-rm /build/rootfs/.dockerenv
+    # Remove bypass
+    rm /build/rootfs/.dockerenv
+}
+
+homebrew::main "${@}"
 
 ################################################################################
 #                                                                              #

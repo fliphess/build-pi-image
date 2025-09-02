@@ -8,7 +8,6 @@
 # remove our temporary key and keep reusing the final one from the package...  #
 # It's inconvenient but so be it...                                            #
 ################################################################################
-
 set -e -u -o pipefail
 
 # Enable debug mode when given
@@ -35,170 +34,208 @@ declare curl_args=(
 )
 
 ################################################################################
-# Configure apt itself                                                         #
+#                                                                              #
 ################################################################################
 
-log::debug "Setup raspberry specific apt settings"
+function repositories::main() {
 
-install -m 644 files/50raspi /build/rootfs/etc/apt/apt.conf.d/
+    ############################################################################
+    # Configure apt itself                                                     #
+    ############################################################################
 
-################################################################################
-# Configure apt proxy if set in env vars                                       #
-################################################################################
+    log::debug "Setup raspberry specific apt settings"
 
-if [[ -n "${APT_PROXY}" ]]; then
-    log::debug "Configuring apt proxy"
+    install -m 644 files/50raspi /build/rootfs/etc/apt/apt.conf.d/
 
-    install -m 644 files/51cache /build/rootfs/etc/apt/apt.conf.d/51cache
-    target::replace "APT_PROXY" "${APT_PROXY}" /build/rootfs/etc/apt/apt.conf.d/51cache
-else
-    log::debug "Not configuring apt proxy"
+    ############################################################################
+    # Configure apt proxy if set in env vars                                   #
+    ############################################################################
 
-    rm -f /build/rootfs/etc/apt/apt.conf.d/51cache
-fi
+    if [[ -n "${APT_PROXY}" ]]; then
+        log::debug "Configuring apt proxy"
 
-################################################################################
-# Configure GPG key for raspi.org                                              #
-################################################################################
+        install -m 644 files/51cache /build/rootfs/etc/apt/apt.conf.d/51cache
 
-curl_args=(--fail --silent --show-error --location)
+        target::replace "APT_PROXY" "${APT_PROXY}" \
+            /build/rootfs/etc/apt/apt.conf.d/51cache
+    else
+        log::debug "Not configuring apt proxy"
 
-curl "${curl_args[@]}" \
-    --output /tmp/raspberrypi.gpg \
-    "https://archive.raspberrypi.com/debian/raspberrypi.gpg.key"
+        rm -f /build/rootfs/etc/apt/apt.conf.d/51cache
+    fi
 
-log::debug "Configure GPG key for raspberry pi source repositories"
+    ############################################################################
+    # Configure GPG key for raspi.org                                          #
+    ############################################################################
 
-gpg --dearmor </tmp/raspberrypi.gpg >/build/raspberrypi.gpg
+    curl_args=(--fail --silent --show-error --location)
 
-install -m 644 /build/raspberrypi.gpg \
-    /build/rootfs/etc/apt/keyrings/raspberrypi.pgp
+    curl "${curl_args[@]}" \
+        --output /tmp/raspberrypi.gpg \
+        "https://archive.raspberrypi.com/debian/raspberrypi.gpg.key"
 
-################################################################################
-# Setup apt sources for raspi.org                                              #
-################################################################################
+    log::debug "Configure GPG key for raspberry pi source repositories"
 
-log::debug "Setup rapi org apt sources"
+    gpg --dearmor </tmp/raspberrypi.gpg >/build/raspberrypi.gpg
 
-install -m 644 files/debian.sources /build/rootfs/etc/apt/sources.list.d/
-install -m 644 files/raspi.sources /build/rootfs/etc/apt/sources.list.d/
+    install -m 644 /build/raspberrypi.gpg \
+        /build/rootfs/etc/apt/keyrings/raspberrypi.pgp
 
-log::debug "Replace placeholders in apt source files"
+    ############################################################################
+    # Setup apt sources for raspi.org                                          #
+    ############################################################################
 
-target::replace "RELEASE" "${TARGET_RELEASE}" \
-    /build/rootfs/etc/apt/sources.list.d/debian.sources
+    log::debug "Setup rapi org apt sources"
 
-target::replace "RELEASE" "${TARGET_RELEASE}" \
-    /build/rootfs/etc/apt/sources.list.d/raspi.sources
+    install -m 644 files/debian.sources /build/rootfs/etc/apt/sources.list.d/
+    install -m 644 files/raspi.sources /build/rootfs/etc/apt/sources.list.d/
 
-################################################################################
-# In debian the default sources list is gone, so lets remove it if found       #
-################################################################################
+    log::debug "Replace placeholders in apt source files"
 
-if [[ -f /build/rootfs/etc/apt/sources.list ]]; then
-    rm /build/rootfs/etc/apt/sources.list
-fi
+    target::replace "RELEASE" "${TARGET_RELEASE}" \
+        /build/rootfs/etc/apt/sources.list.d/debian.sources
 
-################################################################################
-# Configure GPG key for tailscale                                              #
-################################################################################
+    target::replace "RELEASE" "${TARGET_RELEASE}" \
+        /build/rootfs/etc/apt/sources.list.d/raspi.sources
 
-log::debug "Installing tailscale gpg key in keyring"
+    ############################################################################
+    # In debian the default sources list is gone, so lets remove it if found   #
+    ############################################################################
 
-curl "${curl_args[@]}" \
-    --output /build/tailscale-archive-keyring.gpg \
-    "https://pkgs.tailscale.com/stable/debian/${TARGET_RELEASE}.noarmor.gpg"
+    if [[ -f /build/rootfs/etc/apt/sources.list ]]; then
+        rm /build/rootfs/etc/apt/sources.list
+    fi
 
-install -m 644 /build/tailscale-archive-keyring.gpg \
-    /build/rootfs/usr/share/keyrings/tailscale-archive-keyring.gpg
+    ############################################################################
+    # Configure GPG key for log2ram                                            #
+    ############################################################################
 
-################################################################################
-# Setup tailscale sources                                                      #
-################################################################################
+    log::debug "Installing azlux gpg key in keyring"
 
-log::debug "Setup tailscale apt sources file"
+    curl "${curl_args[@]}" \
+        --output /build/azlux-archive-keyring.gpg \
+        "https://azlux.fr/repo.gpg"
 
-install -m 644 files/tailscale.sources /build/rootfs/etc/apt/sources.list.d/
+    install -m 644 /build/azlux-archive-keyring.gpg \
+        /build/rootfs/usr/share/keyrings/azlux-archive-keyring.gpg
 
-log::debug "Replace placeholders in apt source files"
+    ############################################################################
+    # Setup azlux sources                                                      #
+    ############################################################################
 
-target::replace "RELEASE" "${TARGET_RELEASE}" \
-    /build/rootfs/etc/apt/sources.list.d/tailscale.sources
+    log::debug "Setup azlux apt sources file"
 
-################################################################################
-# Configure GPG key for syncthing                                              #
-################################################################################
+    install -m 644 files/azlux.sources /build/rootfs/etc/apt/sources.list.d/
 
-log::debug "Installing gpg key for syncthing in keyring"
+    log::debug "Replace placeholders in apt source files"
 
-curl "${curl_args[@]}" \
-    --output /build/syncthing-archive-keyring.gpg \
-    "https://syncthing.net/release-key.gpg"
+    target::replace "RELEASE" "${TARGET_RELEASE}" \
+        /build/rootfs/etc/apt/sources.list.d/azlux.sources
 
-install -m 644 /build/syncthing-archive-keyring.gpg \
-    /build/rootfs/usr/share/keyrings/syncthing-archive-keyring.gpg
+    ############################################################################
+    # Configure GPG key for tailscale                                          #
+    ############################################################################
 
-################################################################################
-# Syncthing sources                                                            #
-################################################################################
+    log::debug "Installing tailscale gpg key in keyring"
 
-log::debug "Setup syncthing sources file"
+    curl "${curl_args[@]}" \
+        --output /build/tailscale-archive-keyring.gpg \
+        "https://pkgs.tailscale.com/stable/debian/${TARGET_RELEASE}.noarmor.gpg"
 
-install -m 644 files/syncthing.sources /build/rootfs/etc/apt/sources.list.d/
+    install -m 644 /build/tailscale-archive-keyring.gpg \
+        /build/rootfs/usr/share/keyrings/tailscale-archive-keyring.gpg
 
-################################################################################
-# Configure GPG key for docker                                                 #
-################################################################################
+    ############################################################################
+    # Setup tailscale sources                                                  #
+    ############################################################################
 
-log::debug "Installing Docker gpg key in keyring"
+    log::debug "Setup tailscale apt sources file"
 
-curl "${curl_args[@]}" \
-    --output /build/docker-archive-keyring.gpg \
-    "https://download.docker.com/linux/debian/gpg"
+    install -m 644 files/tailscale.sources /build/rootfs/etc/apt/sources.list.d/
 
-install -m 644 /build/docker-archive-keyring.gpg \
-    /build/rootfs/usr/share/keyrings/docker-archive-keyring.gpg
+    log::debug "Replace placeholders in apt source files"
 
-################################################################################
-# Docker sources                                                               #
-################################################################################
+    target::replace "RELEASE" "${TARGET_RELEASE}" \
+        /build/rootfs/etc/apt/sources.list.d/tailscale.sources
 
-log::debug "Setup docker sources file"
+    ############################################################################
+    # Configure GPG key for syncthing                                          #
+    ############################################################################
 
-install -m 644 files/docker.sources /build/rootfs/etc/apt/sources.list.d/
+    log::debug "Installing gpg key for syncthing in keyring"
 
-log::debug "Replace placeholders in apt source files"
+    curl "${curl_args[@]}" \
+        --output /build/syncthing-archive-keyring.gpg \
+        "https://syncthing.net/release-key.gpg"
 
-target::replace "RELEASE" "${TARGET_RELEASE}" \
-    /build/rootfs/etc/apt/sources.list.d/docker.sources
+    install -m 644 /build/syncthing-archive-keyring.gpg \
+        /build/rootfs/usr/share/keyrings/syncthing-archive-keyring.gpg
 
-################################################################################
-# Apt update                                                                   #
-################################################################################
+    ############################################################################
+    # Syncthing sources                                                        #
+    ############################################################################
 
-log::debug "Configure apt and install keyring"
+    log::debug "Setup syncthing sources file"
 
-builder::on_chroot /build/rootfs <<-\EOF
-export DEBIAN_FRONTEND=noninteractive
-apt-get -qq --yes update --allow-releaseinfo-change
-apt-get -qq --yes install raspberrypi-archive-keyring
-apt-get -qq --yes dist-upgrade
+    install -m 644 files/syncthing.sources /build/rootfs/etc/apt/sources.list.d/
+
+    ############################################################################
+    # Configure GPG key for docker                                             #
+    ############################################################################
+
+    log::debug "Installing Docker gpg key in keyring"
+
+    curl "${curl_args[@]}" \
+        --output /build/docker-archive-keyring.gpg \
+        "https://download.docker.com/linux/debian/gpg"
+
+    install -m 644 /build/docker-archive-keyring.gpg \
+        /build/rootfs/usr/share/keyrings/docker-archive-keyring.gpg
+
+    ############################################################################
+    # Docker sources                                                           #
+    ############################################################################
+
+    log::debug "Setup docker sources file"
+
+    install -m 644 files/docker.sources /build/rootfs/etc/apt/sources.list.d/
+
+    log::debug "Replace placeholders in apt source files"
+
+    target::replace "RELEASE" "${TARGET_RELEASE}" \
+        /build/rootfs/etc/apt/sources.list.d/docker.sources
+
+    ############################################################################
+    # Apt update                                                               #
+    ############################################################################
+
+    log::debug "Configure apt and install keyring"
+
+    builder::on_chroot /build/rootfs <<-\EOF
+        export DEBIAN_FRONTEND=noninteractive
+        apt-get -qq --yes update --allow-releaseinfo-change
+        apt-get -qq --yes install raspberrypi-archive-keyring
+        apt-get -qq --yes dist-upgrade
 EOF
 
-################################################################################
-# Replace our temporary source gpg key with the longterm one                   #
-################################################################################
+    ############################################################################
+    # Replace our temporary source gpg key with the longterm one               #
+    ############################################################################
 
-# replace the downloaded one with the one from the package
-target::replace \
-    "/etc/apt/keyrings/raspberrypi.pgp" \
-    "/usr/share/keyrings/raspberrypi-archive-keyring.gpg" \
-    /build/rootfs/etc/apt/sources.list.d/raspi.sources
+    # replace the downloaded one with the one from the package
+    target::replace \
+        "/etc/apt/keyrings/raspberrypi.pgp" \
+        "/usr/share/keyrings/raspberrypi-archive-keyring.gpg" \
+        /build/rootfs/etc/apt/sources.list.d/raspi.sources
 
-# Remove leftover downloaded keyring
-if [[ -f /build/rootfs/etc/apt/keyrings/raspberrypi.pgp ]]; then
-    rm /build/rootfs/etc/apt/keyrings/raspberrypi.pgp
-fi
+    # Remove leftover downloaded keyring
+    if [[ -f /build/rootfs/etc/apt/keyrings/raspberrypi.pgp ]]; then
+        rm /build/rootfs/etc/apt/keyrings/raspberrypi.pgp
+    fi
+
+}
+
+repositories::main "${@}" :0
 
 ################################################################################
 #                                                                              #

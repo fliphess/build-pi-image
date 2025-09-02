@@ -31,10 +31,9 @@ function log::formatter() {
     shift
 
     local timestamp="$(date +"[%T]")"
-    local stage="$(basename "${0}")"
-    local func="${FUNCNAME[2]:-"${FUNCNAME[1]:-"$(basename "${0}")"}"}"
+    local func="${FUNCNAME[*]}"
 
-    echo -e "${prefix} ${timestamp} - [${func}][${stage}] - ${*}" >&2
+    echo -e "${prefix} ${timestamp} - [${func}] - ${*}" >&2
 }
 
 #
@@ -195,6 +194,8 @@ function builder::unmount() {
     fi
 
     for i in {1..6}; do
+        log::info "Trying to unmount all mountpoints in ${directory}"
+
         if awk "\$2 ~ /^${directory//\//\\/}/ {print \$2}" /etc/mtab |
             sort -r |
             xargs -r umount; then
@@ -218,24 +219,29 @@ export -f builder::unmount
 ################################################################################
 
 function builder::unmount_image() {
+    local loop_device
+
     if command -v udevadm >/dev/null 2>&1; then
         udevadm settle 10
     else
         sleep 1
     fi
 
-    LOOP_DEVICE=$(losetup -n -O NAME -j "$1")
+    loop_device=$(losetup -n -O NAME -j /build/image.img)
 
-    if [[ -n "${LOOP_DEVICE}" ]]; then
-        for part in "${LOOP_DEVICE}"p*; do
+    if [[ -n "${loop_device}" ]]; then
+        for part in "${loop_device}"p*; do
             directory=$(findmnt -n -o target -S "${part}" || true)
 
             if [[ -n "${directory}" ]]; then
+                log::info "Unmounting ${directory}"
+
                 builder::unmount "${directory}"
             fi
         done
 
-        losetup -d "${LOOP_DEVICE}"
+        log::info "Deleting loop back device ${loop_device}"
+        losetup -d "${loop_device}"
     fi
 }
 
@@ -296,8 +302,8 @@ export -f builder::on_chroot
 function builder::bootstrap() {
     local destination="${1}"
     shift
-    local mirror="${DEBIAN_MIRROR:-"http://deb.debian.org/debian/"}"
 
+    local mirror="${DEBIAN_MIRROR:-"http://deb.debian.org/debian/"}"
     local bootstrap_command=debootstrap
 
     local -a bootstrap_arguments=(
@@ -391,28 +397,203 @@ export -f builder::ensure_next_loopdev
 ################################################################################
 
 function builder::ensure_loopdev_partitions() {
-    local line
-    local partition
-    local majmin
+    local loop="${1:?loop device required}"
+    local partition majmin
 
-    lsblk -r -n -o "NAME,MAJ:MIN" "${1}" |
-        grep -v "^${1#/dev/} " |
-        while read -r line; do
-            partition="${line%% *}"
-            majmin="${line#* }"
+    # Use process substitution so the while-loop runs in the current shell
+    while read -r partition majmin; do
+        if [[ -z "${partition}" || -z "${majmin}" ]]; then
+            continue
+        fi
 
-            if [[ ! -b "/dev/${partition}" ]]; then
+        if [[ ! -b "/dev/${partition}" ]]; then
+            mknod "/dev/${partition}" b "${majmin%:*}" "${majmin#*:}" || true
+        fi
 
-                mknod "/dev/${partition}" b "${majmin%:*}" "${majmin#*:}"
-            fi
-        done
+    done < <(lsblk -r -n -o "NAME,MAJ:MIN" "${loop}" | grep -v "^${loop#/dev/} " || true)
 
-    command -v udevadm >/dev/null 2>&1 || return 0
-
-    udevadm settle 10
+    # Give udev a chance to create device nodes
+    if command -v udevadm >/dev/null 2>&1; then
+        udevadm settle 10 >/dev/null 2>&1 || true
+    else
+        sleep 1
+    fi
 }
 
 export -f builder::ensure_loopdev_partitions
+
+################################################################################
+# Create loopdev device                                                        #
+################################################################################
+
+function builder::get_ready_loopdev() {
+    local max=15
+    local tries=0
+    local loop
+
+    until [[ "${tries}" -ge "${max}" ]]; do
+        losetup --detach-all
+        loop="$(losetup --show --find --partscan /build/image.img)"
+        builder::ensure_loopdev_partitions "${loop}"
+
+        local all_ready=true
+
+        for part in "${loop}p1" "${loop}p2" "${loop}p3"; do
+            if [[ ! -b "${part}" ]] || ! dd if="${part}" bs=512 count=1 of=/dev/null status=none 2>/dev/null; then
+                all_ready=false
+                break
+            fi
+        done
+
+        if [[ "${all_ready}" == true ]]; then
+            echo "${loop}"
+            return 0
+        fi
+
+        losetup -d "${loop}" 2>/dev/null || true
+
+        sleep 5
+
+        ((tries++))
+    done
+
+    exit::error "ERROR: Partition devices not found or not ready after ${max} attempts"
+}
+
+export -f builder::get_ready_loopdev
+
+################################################################################
+# Fsck and resize partition                                                    #
+################################################################################
+
+function builder::fsck_and_resize_partition() {
+
+    local part_num="${1:?part number required}"
+    local target_bytes="${2:-}"
+
+    local max_attempts=10
+    local attempt=0
+    local loopdev partdev wait bsize dev_bytes dev_blocks target_blocks ready rc
+
+    # disable errexit locally; handle errors explicitly
+    set +e
+
+    while ((attempt < max_attempts)); do
+        # attach image to a loop device (capture stdout)
+        loopdev="$(losetup --find --show --partscan /build/image.img 2>/dev/null)"
+        rc=$?
+        if ((rc != 0)) || [[ -z "${loopdev}" ]]; then
+            ((attempt++))
+            sleep 1
+            continue
+        fi
+
+        # ensure partition nodes are (re)created; ignore its exit code here
+        builder::ensure_loopdev_partitions "${loopdev}" >/dev/null 2>&1 || true
+        partdev="${loopdev}p${part_num}"
+
+        # wait for the partition node to appear and be readable
+        ready=false
+        wait=0
+        while ((wait < 30)); do
+            if [[ -n "${partdev:-}" ]] && [[ -b "${partdev}" ]]; then
+                dd if="${partdev}" bs=512 count=1 of=/dev/null status=none 2>/dev/null
+                rc=$?
+                if ((rc == 0)); then
+                    ready=true
+                    break
+                fi
+            fi
+            # probe & settle without failing the function
+            partprobe "${loopdev}" >/dev/null 2>&1 || true
+            if command -v udevadm >/dev/null 2>&1; then
+                udevadm settle 1 >/dev/null 2>&1 || true
+            else
+                sleep 1
+            fi
+            sleep 1
+            ((wait++))
+        done
+
+        if [[ "${ready}" != true ]]; then
+            log::warning "Partition ${partdev:-<unset>} not ready after ${wait}s, retrying"
+            losetup -d "${loopdev}" >/dev/null 2>&1 || true
+            ((attempt++))
+            sleep 1
+            continue
+        fi
+
+        # run non-interactive fsck; retry on failure
+        e2fsck -f -y "${partdev}" >/dev/null 2>&1
+        rc=$?
+        if ((rc != 0)); then
+            log::warning "e2fsck failed on ${partdev}, retrying"
+            losetup -d "${loopdev}" >/dev/null 2>&1 || true
+            ((attempt++))
+            sleep 1
+            continue
+        fi
+
+        # resize logic
+        if [[ -n "${target_bytes}" ]]; then
+            bsize="$(dumpe2fs -h "${partdev}" 2>/dev/null | awk -F': *' '/Block size/ {print $2; exit}')"
+            bsize="${bsize:-4096}"
+
+            dev_bytes="$(blockdev --getsize64 "${partdev}" 2>/dev/null)"
+            if [[ -z "${dev_bytes}" ]]; then
+                log::warning "blockdev failed for ${partdev}, retrying"
+                losetup -d "${loopdev}" >/dev/null 2>&1 || true
+                ((attempt++))
+                sleep 1
+                continue
+            fi
+
+            dev_blocks=$((dev_bytes / bsize))
+            target_blocks=$((target_bytes / bsize))
+
+            if ((target_blocks > dev_blocks)); then
+                log::warning "Requested target (${target_blocks}) > device blocks (${dev_blocks}), skipping resize"
+            else
+                # one-block slack to avoid off-by-one issues
+                if ((target_blocks > 1)); then
+                    target_blocks=$((target_blocks - 1))
+                fi
+                resize2fs -f "${partdev}" "${target_blocks}" >/dev/null 2>&1
+                rc=$?
+                if ((rc != 0)); then
+                    log::warning "resize2fs failed on ${partdev}, retrying"
+                    losetup -d "${loopdev}" >/dev/null 2>&1 || true
+                    ((attempt++))
+                    sleep 1
+                    continue
+                fi
+            fi
+        else
+            resize2fs -M "${partdev}" >/dev/null 2>&1
+            rc=$?
+            if ((rc != 0)); then
+                log::warning "minimal resize failed on ${partdev}, retrying"
+                losetup -d "${loopdev}" >/dev/null 2>&1 || true
+                ((attempt++))
+                sleep 1
+                continue
+            fi
+        fi
+
+        # success
+        losetup -d "${loopdev}" >/dev/null 2>&1 || true
+        # restore errexit before returning
+        set -e
+        return 0
+    done
+
+    # restore errexit and fail
+    set -e
+    echo "ERROR: Partition ${partdev:-<unset>} not ready or fsck/resize failed after ${max_attempts} attempts" >&2
+    return 1
+}
+
+export -f builder::fsck_and_resize_partition
 
 ################################################################################
 # Qemu image functions                                                         #

@@ -1,0 +1,171 @@
+#!/usr/bin/env bash
+set -e -u -o pipefail
+
+# Enable debug mode when given
+if [[ "${*}" =~ --debug ]]; then
+    set -x
+fi
+
+# shellcheck source=/dev/null
+source library.sh || exit 1
+
+# shellcheck source=/dev/null
+source /config || exit 1
+
+################################################################################
+#                                                                              #
+################################################################################
+
+function create_iso::main() {
+
+    ############################################################################
+    # Create the image rootfs mount                                            #
+    ############################################################################
+
+    log::debug "Remove leftovers and create new  image directory"
+
+    rm -rf /build/image
+    mkdir -p /build/image
+
+    ############################################################################
+    # If mounted: Unmount the leftover image file                              #
+    ############################################################################
+
+    log::debug "Unmount image file is mounted"
+
+    builder::unmount_image
+
+    ############################################################################
+    # All partition sizes and starts will be aligned to this size              #
+    ############################################################################
+
+    # Align on 8mb
+    ALIGN="$((8 * 1024 * 1024))" # 8MB alignment
+
+    # A gap to after the rootfs
+    GAP_SIZE="$((3 * 1024 * 1024 * 1024))"
+
+    ############################################################################
+    # Calculate sizes for filesystems                                          #
+    ############################################################################
+
+    # The size of the boot partition
+    BOOT_SIZE="$((512 * 1024 * 1024))" # 512MB for /boot
+
+    # The size of the root partition
+    ROOT_SIZE="$(
+        du \
+            -x \
+            --apparent-size \
+            -s /build/rootfs \
+            --exclude var/cache/apt/archives \
+            --exclude boot/firmware \
+            --exclude home/ \
+            --block-size=1 |
+            cut -f 1
+    )"
+
+    # The size of the home partition
+    HOME_SIZE="$(
+        du \
+            -x \
+            --apparent-size \
+            -s /build/rootfs/home \
+            --block-size=1 |
+            cut -f 1
+    )"
+
+    # Add margins for root and home partitions
+    ROOT_MARGIN="$(echo "(${ROOT_SIZE} * 0.3 + 500 * 1024 * 1024) / 1" | bc)"
+    HOME_MARGIN="$(echo "(${HOME_SIZE} * 0.3 + 500 * 1024 * 1024) / 1" | bc)"
+
+    # Align and round up partition sizes
+    ROOT_PART_SIZE="$(((ROOT_SIZE + ROOT_MARGIN + ALIGN - 1) / ALIGN * ALIGN))"
+    HOME_PART_SIZE="$(((HOME_SIZE + HOME_MARGIN + ALIGN - 1) / ALIGN * ALIGN))"
+
+    # Calculate partition start/end sectors
+    BOOT_PART_START="$((ALIGN / 512))" # 8 MB start (sector 16384)
+    BOOT_PART_END="$((BOOT_PART_START + BOOT_SIZE / 512 - 1))"
+
+    ROOT_PART_START="$((BOOT_PART_END + 1))"
+    ROOT_PART_END="$((ROOT_PART_START + ROOT_PART_SIZE / 512 - 1))"
+
+    HOME_PART_START="$((ROOT_PART_END + GAP_SIZE / 512 + 1))"
+    HOME_PART_END="$((HOME_PART_START + HOME_PART_SIZE / 512 - 1))"
+
+    # Total image size (aligned to 8 MB)
+    TARGET_IMAGE_SIZE="$(((HOME_PART_END + ALIGN / 512) * 512))"
+
+    # Create sparse image file
+    truncate -s "${TARGET_IMAGE_SIZE}" /build/image.img
+
+    log::debug "Partition our image file"
+
+    parted --script /build/image.img mklabel msdos
+    parted --script /build/image.img unit B mkpart primary fat32 "${BOOT_PART_START}s" "${BOOT_PART_END}s"
+    parted --script /build/image.img unit B mkpart primary ext4 "${ROOT_PART_START}s" "${ROOT_PART_END}s"
+    parted --script /build/image.img unit B mkpart primary ext4 "${HOME_PART_START}s" "${HOME_PART_END}s"
+
+    ############################################################################
+    # Create a filesystem inside the image loop device                         #
+    ############################################################################
+
+    log::debug "Creating a filesystem inside our image loop device"
+
+    LOOP_DEV="$(builder::get_ready_loopdev)"
+
+    BOOT_DEV="${LOOP_DEV}p1"
+    ROOT_DEV="${LOOP_DEV}p2"
+    HOME_DEV="${LOOP_DEV}p3"
+
+    if [[ "${BOOT_SIZE}" -lt 134742016 ]]; then
+        FAT_SIZE=16
+    else
+        FAT_SIZE=32
+    fi
+
+    mkdosfs -n bootfs -F "${FAT_SIZE}" -s 4 -v "${BOOT_DEV}" >/dev/null
+    mkfs.ext4 -L rootfs -O "^huge_file,^64bit" "${ROOT_DEV}" >/dev/null
+    mkfs.ext4 -L homefs -O "^huge_file,^64bit" "${HOME_DEV}" >/dev/null
+
+    ############################################################################
+    # Mount root filesystem on dir                                             #
+    ############################################################################
+
+    log::debug "Mount root filesystem on /build/image"
+
+    mount -v "${ROOT_DEV}" /build/image -t ext4
+
+    ############################################################################
+    # Mount /boot/firmware filesystem in mounted root filesystem               #
+    ############################################################################
+
+    log::debug "Mount /boot/firmware filesystem in root filesystem"
+
+    mkdir -p /build/image/boot/firmware
+    mount -v "${BOOT_DEV}" /build/image/boot/firmware -t vfat
+
+    ############################################################################
+    # Mount /boot/firmware filesystem in mounted root filesystem               #
+    ############################################################################
+
+    log::debug "Mount /home filesystem in root filesystem"
+
+    mkdir -p /build/image/home
+    mount -v "${HOME_DEV}" /build/image/home -t ext4
+
+    ############################################################################
+    # Copy our chrooted rootfs inside our loopback device                      #
+    ############################################################################
+
+    log::debug "Copy our chrooted rootfs inside our loopback device"
+
+    rsync -aHAXx --exclude /var/cache/apt/archives --exclude /boot/firmware /build/rootfs/ /build/image/
+    rsync -rtx /build/rootfs/boot/firmware/ /build/image/boot/firmware/
+}
+
+create_iso::main "${@}"
+
+################################################################################
+#                                                                              #
+################################################################################

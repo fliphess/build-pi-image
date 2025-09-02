@@ -27,6 +27,7 @@ users:
   - name: "TARGET_USER_NAME"
     lock_passwd: false
     hashed_passwd: "TARGET_USER_PASSWORD_HASH"
+    passwd: "1"
     gecos: Raspbian
     groups:
       - adm
@@ -51,9 +52,6 @@ users:
     ssh_authorized_keys:
       - "TARGET_USER_SSH_PUBKEY"
 
-chpasswd:
-  expire: true
-
 runcmd:
   - ufw allow 22/tcp
   - ufw allow 22000/tcp
@@ -61,3 +59,14 @@ runcmd:
   - ufw allow in out br0
   - ufw default deny
   - ufw enable
+
+#  - echo 'overlayroot="tmpfs:recurse=0"' > /etc/overlayroot.conf
+#  - echo 'overlayroot_cfgdisk="disabled"' >> /etc/overlayroot.conf
+#  - echo "overlayroot" >> /etc/initramfs-tools/modules
+#  - systemctl enable overlayroot
+#  - update-initramfs -u
+#
+#power_state:
+#  mode: reboot
+#  message: Rebooting after first-boot configuration
+#  condition: test -f /var/lib/cloud/instance/boot-finished

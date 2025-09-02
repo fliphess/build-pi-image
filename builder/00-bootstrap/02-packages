@@ -1,3 +1,4 @@
+alsa-ucm-conf
 apparmor
 apparmor-utils
 arping
@@ -77,7 +78,9 @@ linux-headers-rpi-2712
 linux-headers-rpi-v8
 linux-image-rpi-2712
 linux-image-rpi-v8
+localepurge
 locales
+log2ram
 man-db
 manpages-dev
 moreutils
@@ -91,6 +94,7 @@ network-manager
 ngrep
 nmap
 ntfs-3g
+overlayroot
 p7zip
 parted
 pciutils
@@ -106,6 +110,7 @@ psutils
 pwgen
 python-is-python3
 python3
+python3-pip
 python3-toml
 python3-venv
 python3-virtualenv
@@ -115,11 +120,9 @@ raspberrypi-sys-mods
 raspi-config
 raspi-firmware
 raspi-utils
-rclone
 rfkill
 rpi-eeprom
 rpi-loop-utils
-rpi-swap
 rpi-update
 rsync
 samba
@@ -147,6 +150,7 @@ vim
 w3m
 wget
 whois
+wireless-regdb
 wireless-tools
 wpasupplicant
 yamllint

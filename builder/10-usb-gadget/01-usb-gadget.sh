@@ -22,75 +22,84 @@ if [[ "${*}" =~ --qemu ]]; then
 fi
 
 ################################################################################
-# Install usb gadget script and unit files                                     #
+#                                                                              #
 ################################################################################
 
-log::debug "Setup usb-gadget service"
+function usbgadget::main() {
+    ############################################################################
+    # Install usb gadget script and unit files                                 #
+    ############################################################################
 
-install -m 755 files/usb-gadget.sh \
-    /build/rootfs/usr/local/bin/usb-gadget.sh
+    log::debug "Setup usb-gadget service"
 
-install -m 644 files/usb-gadget.service \
-    /build/rootfs/lib/systemd/system/usb-gadget.service
+    install -m 755 files/usb-gadget.sh \
+        /build/rootfs/usr/local/bin/usb-gadget.sh
 
-################################################################################
-# Configure network manager                                                    #
-################################################################################
+    install -m 644 files/usb-gadget.service \
+        /build/rootfs/lib/systemd/system/usb-gadget.service
 
-log::debug "Configure network manager for usb gadget"
+    ############################################################################
+    # Configure network manager                                                #
+    ############################################################################
 
-declare nmdir=/build/rootfs/etc/NetworkManager/system-connections
+    log::debug "Configure network manager for usb gadget"
 
-install -m 600 files/nm/bridge-slave-usb1.nmconnection \
-    "${nmdir}/bridge-slave-usb1.nmconnection"
+    declare nmdir=/build/rootfs/etc/NetworkManager/system-connections
 
-install -m 600 files/nm/bridge-slave-usb0.nmconnection \
-    "${nmdir}/bridge-slave-usb0.nmconnection"
+    install -m 600 files/nm/bridge-slave-usb1.nmconnection \
+        "${nmdir}/bridge-slave-usb1.nmconnection"
 
-install -m 600 files/nm/bridge-br0.nmconnection \
-    "${nmdir}/bridge-br0.nmconnection"
+    install -m 600 files/nm/bridge-slave-usb0.nmconnection \
+        "${nmdir}/bridge-slave-usb0.nmconnection"
 
-################################################################################
-# Configure dnsmasq                                                            #
-################################################################################
+    install -m 600 files/nm/bridge-br0.nmconnection \
+        "${nmdir}/bridge-br0.nmconnection"
 
-log::debug "Configure dnsmasq for usb-gadget"
+    ############################################################################
+    # Configure dnsmasq                                                        #
+    ############################################################################
 
-install -m 644 files/dnsmasq/br0 /build/rootfs/etc/dnsmasq.d/br0
-install -m 644 files/dnsmasq/default /build/rootfs/etc/default/dnsmasq
+    log::debug "Configure dnsmasq for usb-gadget"
 
-################################################################################
-# Chgange startup dependencies for dnsmasq                                     #
-################################################################################
+    install -m 644 files/dnsmasq/br0 /build/rootfs/etc/dnsmasq.d/br0
+    install -m 644 files/dnsmasq/default /build/rootfs/etc/default/dnsmasq
 
-log::debug "Changing startup dependencies for dnsmasq"
+    ############################################################################
+    # Chgange startup dependencies for dnsmasq                                 #
+    ############################################################################
 
-target::replace "Requires=network.target" "Requires=network.target sys-subsystem-net-devices-usb0.device sys-subsystem-net-devices-usb1.device" \
-    /build/rootfs/lib/systemd/system/dnsmasq.service
+    log::debug "Changing startup dependencies for dnsmasq"
 
-target::replace 'Type=forking' "Type=forking\nRestart=on-failure\nRestartSec=3" \
-    /build/rootfs/lib/systemd/system/dnsmasq.service
+    target::replace "Requires=network.target" "Requires=network.target sys-subsystem-net-devices-usb0.device sys-subsystem-net-devices-usb1.device" \
+        /build/rootfs/lib/systemd/system/dnsmasq.service
 
-################################################################################
-# Add libcomposite                                                             #
-################################################################################
+    target::replace 'Type=forking' "Type=forking\nRestart=on-failure\nRestartSec=3" \
+        /build/rootfs/lib/systemd/system/dnsmasq.service
 
-log::debug "Configure libcomposite and dwc2"
+    ############################################################################
+    # Add libcomposite                                                         #
+    ############################################################################
 
-{
-    echo libcomposite
-    echo dwc2
-} >>/build/rootfs/etc/modules
+    log::debug "Configure libcomposite and dwc2"
 
-################################################################################
-# Enable services                                                              #
-################################################################################
+    {
+        echo libcomposite
+        echo dwc2
+    } >>/build/rootfs/etc/modules
 
-log::debug "Run usb-gadget.service at boot time"
+    ############################################################################
+    # Enable services                                                          #
+    ############################################################################
 
-builder::on_chroot /build/rootfs <<EOF
-systemctl enable usb-gadget.service
+    log::debug "Run usb-gadget.service at boot time"
+
+    builder::on_chroot /build/rootfs <<EOF
+    systemctl enable usb-gadget.service
 EOF
+
+}
+
+usbgadget::main "${@}"
 
 ################################################################################
 #                                                                              #

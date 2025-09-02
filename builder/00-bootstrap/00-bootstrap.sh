@@ -16,16 +16,28 @@ declare TARGET_RELEASE="${TARGET_RELEASE:-}"
 declare APT_PROXY="${APT_PROXY:-}"
 
 ################################################################################
-# Bootstrap the target directory                                               #
+#                                                                              #
 ################################################################################
 
-if [[ ! -d /build/rootfs ]]; then
-    log::debug "Running debootstrap for ${TARGET_RELEASE}"
+function bootstrap::main() {
 
-    if ! builder::bootstrap /build/rootfs; then
-        exit::error "Bootstrap failed!"
+    ############################################################################
+    # Bootstrap the target directory                                           #
+    ############################################################################
+
+    if [[ ! -d /build/rootfs ]]; then
+        log::debug "Running debootstrap for ${TARGET_RELEASE}"
+
+        mkdir -p /build/rootfs
+        mkdir -p /build/rootfs/home/{code,shared,storage,docker}
+
+        if ! builder::bootstrap /build/rootfs; then
+            exit::error "Bootstrap failed!"
+        fi
     fi
-fi
+}
+
+bootstrap::main "${@}"
 
 ################################################################################
 # EOL                                                                          #

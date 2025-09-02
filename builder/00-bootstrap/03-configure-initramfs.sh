@@ -13,26 +13,37 @@ source library.sh || exit 1
 source /config || exit 1
 
 ################################################################################
-# Configure initramfs-tools
+#                                                                              #
 ################################################################################
 
-if [[ -f /build/rootfs/etc/initramfs-tools/update-initramfs.conf ]]; then
-    log::debug "Tuning initramfs"
+function initramfs::main() {
 
-    sed -i 's/^update_initramfs=.*/update_initramfs=no/' /build/rootfs/etc/initramfs-tools/update-initramfs.conf
-fi
+    ############################################################################
+    # Configure initramfs-tools                                                #
+    ############################################################################
 
-################################################################################
-# Configure kernel-img                                                         #
-################################################################################
+    if [[ -f /build/rootfs/etc/initramfs-tools/update-initramfs.conf ]]; then
+        log::debug "Tuning initramfs"
 
-if [[ ! -f /build/rootfs/etc/kernel-img.conf ]]; then
-    log::debug "Tuning kernel settings"
+        sed -i 's/^update_initramfs=.*/update_initramfs=no/' \
+            /build/rootfs/etc/initramfs-tools/update-initramfs.conf
+    fi
 
-    echo "do_symlinks=0" >/build/rootfs/etc/kernel-img.conf
-fi
+    ############################################################################
+    # Configure kernel-img                                                     #
+    ############################################################################
 
-rm -f /build/rootfs/{vmlinuz,initrd.img}*
+    if [[ ! -f /build/rootfs/etc/kernel-img.conf ]]; then
+        log::debug "Tuning kernel settings"
+
+        echo "do_symlinks=0" >/build/rootfs/etc/kernel-img.conf
+    fi
+
+    rm -f /build/rootfs/{vmlinuz,initrd.img}*
+
+}
+
+initramfs::main "${@}"
 
 ################################################################################
 #                                                                              #
