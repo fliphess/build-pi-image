@@ -31,9 +31,14 @@ function log::formatter() {
     shift
 
     local timestamp="$(date +"[%T]")"
-    local func="${FUNCNAME[*]}"
 
-    echo -e "${prefix} ${timestamp} - [${func}] - ${*}" >&2
+    if [[ "${#FUNCNAME[@]}" -gt 2 ]] ; then
+        local func="${FUNCNAME[2]}"
+    else
+        local func="${FUNCNAME[*]}"
+    fi
+
+    echo -e "${prefix}\t${timestamp} - [${func}]\t\t${*}" >&2
 }
 
 #

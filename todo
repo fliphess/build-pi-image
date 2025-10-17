@@ -7,7 +7,6 @@
 - Fix boot loop after upgrade to trixie in qemu
 
 - Create separate module for dotfiles (cli util)
-
 - Add dotfiles, toolset and required packages in /home/flip
 
 ## Separate data directory, readonly root filesystem
@@ -20,7 +19,17 @@
 
 https://www.dzombak.com/blog/2024/03/running-a-raspberry-pi-with-a-read-only-root-filesystem/
 
+- Share filesystem from syncthing -> Sync away to remote machine when possible
+  (network up)
 
+- Configure pi to run samba with shared filesystem and syncthing for file offload
+
+Create easy startup utility for:
+- Start syncthing
+- Start samba
+- Start codeserver
+- Sync files from and to pi
+- Etc
 
 ################################################################################
 # Build improvements                                                           #
@@ -37,17 +46,6 @@ https://www.dzombak.com/blog/2024/03/running-a-raspberry-pi-with-a-read-only-roo
 # Stage 1: Personal optimizations                                              #
 ################################################################################
 
-- Share filesystem from syncthing -> Sync away to remote machine when possible
-  (network up)
-
-- Configure pi to run samba with shared filesystem and syncthing for file offload
-
-Create easy startup utility for:
-- Start syncthing
-- Start samba
-- Start codeserver
-- Sync files from and to pi
-- Etc
 
 ################################################################################
 # Longterm                                                                     #
@@ -79,3 +77,42 @@ sudo cp arch/arm64/boot/dts/overlays/README mnt/fat32/overlays/
 
 https://www.dzombak.com/blog/2024/03/running-a-raspberry-pi-with-a-read-only-root-filesystem/#migrate-to-ntp-instead-of-systemd-timesyncd
 https://www.dzombak.com/blog/2024/06/moving-fake-hwclock-to-a-separate-partition-on-a-read-only-raspberry-pi/
+
+
+
+
+
+
+
+
+
+
+The unit files have no installation config (WantedBy=, RequiredBy=, UpheldBy=,
+Also=, or Alias= settings in the [Install] section, and DefaultInstance= for
+template units). This means they are not meant to be enabled or disabled using systemctl.
+
+Possible reasons for having these kinds of units are:
+• A unit may be statically enabled by being symlinked from another unit's
+  .wants/, .requires/, or .upholds/ directory.
+• A unit's purpose may be to act as a helper for some other unit which has
+  a requirement dependency on it.
+• A unit may be started when needed via activation (socket, path, timer,
+  D-Bus, udev, scripted systemctl call, ...).
+• In case of template units, the unit is meant to be enabled with some
+  instance name specified.
+Created symlink '/etc/systemd/system/apt-daily-upgrade.service' → '/dev/null'.
+Removed '/etc/systemd/system/timers.target.wants/apt-daily-upgrade.timer'.
+Created symlink '/etc/systemd/system/apt-daily-upgrade.timer' → '/dev/null'.
+The unit files have no installation config (WantedBy=, RequiredBy=, UpheldBy=,
+Also=, or Alias= settings in the [Install] section, and DefaultInstance= for
+template units). This means they are not meant to be enabled or disabled using systemctl.
+
+Possible reasons for having these kinds of units are:
+• A unit may be statically enabled by being symlinked from another unit's
+  .wants/, .requires/, or .upholds/ directory.
+• A unit's purpose may be to act as a helper for some other unit which has
+  a requirement dependency on it.
+• A unit may be started when needed via activation (socket, path, timer,
+  D-Bus, udev, scripted systemctl call, ...).
+• In case of template units, the unit is meant to be enabled with some
+  instance name specified.

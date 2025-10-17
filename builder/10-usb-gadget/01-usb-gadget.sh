@@ -70,7 +70,7 @@ function usbgadget::main() {
 
     log::debug "Changing startup dependencies for dnsmasq"
 
-    target::replace "Requires=network.target" "Requires=network.target sys-subsystem-net-devices-usb0.device sys-subsystem-net-devices-usb1.device" \
+    target::replace "Requires=network-online.target" "Requires=network-online.target sys-subsystem-net-devices-usb0.device sys-subsystem-net-devices-usb1.device" \
         /build/rootfs/lib/systemd/system/dnsmasq.service
 
     target::replace 'Type=forking' "Type=forking\nRestart=on-failure\nRestartSec=3" \

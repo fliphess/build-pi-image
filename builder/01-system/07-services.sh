@@ -12,64 +12,71 @@ source library.sh || exit 1
 # shellcheck source=/dev/null
 source /config || exit 1
 
-################################################################################
-#                                                                              #
-################################################################################
+
+declare -a enabled_services=(
+    growfs-home.service
+    NetworkManager.service
+    rfkill-unblock.service
+    ssh.service
+    sshd-keygen.service
+    tmp.mount
+    zramswap.service
+)
+
+declare -a disabled_services=(
+    apt-daily-upgrade.service
+    apt-daily-upgrade.timer
+    apt-daily.service
+    apt-daily.timer
+    dhcpcd.service
+    NetworkManager-wait-online.service
+    regenerate_ssh_host_keys.service
+    rsyslog.service
+    systemd-resolved.service
+    systemd-networkd.service
+    systemd-networkd.socket
+    systemd-networkd-wait-online.service
+    systemd-networkd-wait-online@.service
+)
+
+
+function services::enable() {
+    builder::on_chroot /build/rootfs <<-EOF
+        systemctl is-enabled --quiet ${1} || systemctl enable --no-reload ${1}
+EOF
+}
+
+
+function services::disable() {
+    builder::on_chroot /build/rootfs <<-EOF
+        systemctl is-enabled --quiet ${1} && systemctl disable --no-reload ${1}
+        systemctl mask ${1}
+EOF
+}
+
 
 function services::main() {
-    ############################################################################
-    # Enable services                                                          #
-    ############################################################################
+    #
+    # Enable services
+    #
+    log::debug "Enable used common services"
 
-    log::debug "Enable services"
-    local -a enabled=(
-        growfs-home.service
-        NetworkManager.service
-        rfkill-unblock.service
-        ssh.service
-        sshd-keygen.service
-        tmp.mount
-        zramswap.service
-    )
+    for service in "${enabled_services[@]}"; do
+        log::info "Enabling service: ${service}"
 
-    for service in "${enabled[@]}"; do
-        builder::on_chroot /build/rootfs <<-EOF
-            systemctl is-enabled --quiet ${service} || systemctl enable --no-reload ${service}
-EOF
+        services::enable "${service}"
     done
 
-    ############################################################################
-    # Disable services                                                         #
-    ############################################################################
-
+    #
+    # Disable services
+    #
     log::debug "Disable unused common services"
 
-    local -a disabled=(
-        apt-daily-upgrade.service
-        apt-daily-upgrade.timer
-        apt-daily.service
-        apt-daily.timer
-        dhcpcd.service
-        NetworkManager-wait-online.service
-        regenerate_ssh_host_keys.service
-        rsyslog.service
-        systemd-resolved.service
-        systemd-networkd.service
-        systemd-networkd.socket
-        systemd-networkd-wait-online.service
-        systemd-networkd-wait-online@.service
-    )
+    for service in "${disabled_services[@]}"; do
+        log::info "Disabling and masking service ${service}"
 
-    for service in "${disabled[@]}"; do
-        builder::on_chroot /build/rootfs <<-EOF
-            systemctl is-enabled --quiet ${service} && systemctl disable --no-reload ${service}
-            systemctl mask ${service}
-EOF
+        services::disable "${service}"
     done
 }
 
 services::main "${@}"
-
-################################################################################
-#                                                                              #
-################################################################################
