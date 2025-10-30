@@ -20,7 +20,7 @@ declare TARGET_ARCH="${TARGET_ARCH:-arm64}"
 ################################################################################
 
 function pkgx::main() {
-    log::debug "Installing YQ utility"
+    log::debug "Installing PKGX utility"
 
     curl_args=(
         --fail

@@ -34,7 +34,7 @@ function homebrew::main() {
         --output /build/homebrew.sh
 
     # Install homebrew.sh installer
-    install -v -m 755 /build/homebrew.sh /build/rootfs/usr/src/homebrew/
+    install -m 755 /build/homebrew.sh /build/rootfs/usr/src/homebrew/
 
     # Run homebrew installer
     builder::on_chroot /build/rootfs <<-EOF

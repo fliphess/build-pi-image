@@ -24,7 +24,7 @@ function output::main() {
 
     log::debug "Retrieve timestamp for image file"
 
-    declare timestamp="$(</build/rootfs/etc/build-time)"
+    declare timestamp="$(</build/rootfs/etc/devbox/build-time)"
 
     ############################################################################
     # Set the output files                                                     #

@@ -85,7 +85,7 @@ EOF
     log::debug "Setup SSH for main user"
 
     if [[ -n "${TARGET_ADMIN_SSH_PUBKEY}" ]]; then
-        install -v -m 0700 -o 1000 -g 1000 -d "/build/rootfs/home/${TARGET_ADMIN_NAME}/.ssh"
+        install -m 0700 -o 1000 -g 1000 -d "/build/rootfs/home/${TARGET_ADMIN_NAME}/.ssh"
 
         echo "${TARGET_ADMIN_SSH_PUBKEY}" >"/build/rootfs/home/${TARGET_ADMIN_NAME}/.ssh/authorized_keys"
         chown 1000:1000 "/build/rootfs/home/${TARGET_ADMIN_NAME}/.ssh/authorized_keys"

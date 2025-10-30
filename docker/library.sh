@@ -27,27 +27,49 @@ export TARGET_GIT_HASH="${TARGET_GIT_HASH:-}"
 # Logger message formatter
 #
 function log::formatter() {
-    local prefix="${1}"
+    local timestamp level logline
+
+    timestamp="$(date +"[%T]")"
+    level="${1}"
     shift
 
-    local timestamp="$(date +"[%T]")"
+    case "${level}" in
+        ERROR)   color="\e[1;91m" ;;
+        INFO)    color="\e[1;32m" ;;
+        WARNING) color="\e[1;33m" ;;
+        TRACE)   color="\e[1;90m" ;;
+        DEBUG)   color="\e[1;94m" ;;
+        *)       color="\e[1;90m" ;;
+    esac
 
-    if [[ "${#FUNCNAME[@]}" -gt 2 ]] ; then
-        local func="${FUNCNAME[2]}"
-    else
-        local func="${FUNCNAME[*]}"
-    fi
+    logline=(
+        "${color}[+]\e[0m"
+        "\e[1m\e[1;97m%s\e[0m"
+        "-"
+        "${color}%-7s\e[0m"
+        "%-25s"
+        "-"
+        "%s\e[0m\n"
+    )
 
-    echo -e "${prefix}\t${timestamp} - [${func}]\t\t${*}" >&2
+    # shellcheck disable=SC2059
+    printf \
+        "${logline[*]}" \
+        "${timestamp}" \
+        "${level}" \
+        "${FUNCNAME[2]}"  \
+        "${*}" \
+        &>/dev/stderr
 }
+
 
 #
 # Debug logger function
 #
-function log::debug() { log::formatter "[\e[1;94mDEBUG\e[0m]  " "${@}"; }
-function log::info() { log::formatter "[\e[0;32mINFO\e[0m]   " "${@}"; }
-function log::warning() { log::formatter "[\e[0;33mWARNING\e[0m]" "${@}"; }
-function log::error() { log::formatter "[\e[1;91mERROR\e[0m]  " "${@}"; }
+function log::debug()   { log::formatter DEBUG "${@}"; }
+function log::info()    { log::formatter INFO "${@}"; }
+function log::warning() { log::formatter WARNING "${@}"; }
+function log::error()   { log::formatter ERROR "${@}"; }
 
 #
 # Info logger function

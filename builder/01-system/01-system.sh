@@ -24,7 +24,7 @@ function system::main() {
 
     log::debug "Installing /etc/fstab"
 
-    install -v -m 644 files/fstab /build/rootfs/etc/fstab
+    install -m 644 files/fstab /build/rootfs/etc/fstab
 
     ############################################################################
     # Link /proc/mounts to /etc/mtab                                           #
@@ -40,7 +40,7 @@ function system::main() {
 
     log::debug "Configure zram swap"
 
-    install -v -m 644 files/zram.default \
+    install -m 644 files/zram.default \
         /build/rootfs/etc/default/zramswap
 
     ############################################################################
@@ -49,7 +49,7 @@ function system::main() {
 
     log::debug "Configure zram logs"
 
-    install -v -m 644 files/log2ram.conf \
+    install -m 644 files/log2ram.conf \
         /build/rootfs/etc/log2ram.conf
 
     ############################################################################
@@ -58,7 +58,7 @@ function system::main() {
 
     log::debug "Installing /home resize script"
 
-    install -v -m 644 files/growfs-home.service \
+    install -m 644 files/growfs-home.service \
         /build/rootfs/etc/systemd/system/growfs-home.service
 
     ############################################################################
@@ -67,7 +67,7 @@ function system::main() {
 
     log::debug "Installing /etc/motd"
 
-    install -v -m 644 files/motd /build/rootfs/etc/
+    install -m 644 files/motd /build/rootfs/etc/
 
     ############################################################################
     # Installing sysctl config                                                 #
@@ -75,7 +75,7 @@ function system::main() {
 
     log::debug "Installing sysctl config"
 
-    install -v -m 644 files/sysctl.conf \
+    install -m 644 files/sysctl.conf \
         /build/rootfs/etc/sysctl.d/50-raspi.conf
 
     ############################################################################

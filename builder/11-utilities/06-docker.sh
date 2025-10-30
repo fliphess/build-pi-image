@@ -19,7 +19,7 @@ function docker::main() {
 
     log::debug "Creating docker directory in /home/docker"
 
-    install -v -m 0711 -d /build/rootfs/home/docker
+    install -m 0711 -d /build/rootfs/home/docker
 
     mkdir -p /build/rootfs/etc/systemd/system/docker.service.d
 
