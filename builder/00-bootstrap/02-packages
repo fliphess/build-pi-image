@@ -1,7 +1,6 @@
 alsa-ucm-conf
 apparmor
 apparmor-utils
-arping
 autoconf
 automake
 avahi-daemon
@@ -37,6 +36,7 @@ docker-model-plugin
 dosfstools
 ed
 ethtool
+e2fsprogs
 fbset
 figlet
 file
@@ -59,6 +59,7 @@ htop
 iftop
 initramfs-tools
 ipcalc
+iputils-arping
 irssi
 iw
 jo
@@ -121,9 +122,11 @@ raspi-config
 raspi-firmware
 raspi-utils
 rfkill
+rpi-cloud-init-mods
 rpi-eeprom
 rpi-loop-utils
 rpi-update
+rpi-usb-gadget
 rsync
 samba
 samba-common-bin

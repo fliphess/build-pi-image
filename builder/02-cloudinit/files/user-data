@@ -9,6 +9,9 @@ manage_etc_hosts: localhost
 # Update /etc/resolv.conf
 manage_resolv_conf: true
 
+# Enable SSH
+enable_ssh: true
+
 # Resolv config
 resolv_conf:
   nameservers: [1.1.1.1]
@@ -60,13 +63,27 @@ runcmd:
   - ufw default deny
   - ufw enable
 
-#  - echo 'overlayroot="tmpfs:recurse=0"' > /etc/overlayroot.conf
-#  - echo 'overlayroot_cfgdisk="disabled"' >> /etc/overlayroot.conf
-#  - echo "overlayroot" >> /etc/initramfs-tools/modules
-#  - systemctl enable overlayroot
-#  - update-initramfs -u
-#
-#power_state:
-#  mode: reboot
-#  message: Rebooting after first-boot configuration
-#  condition: test -f /var/lib/cloud/instance/boot-finished
+write_files:
+  - path: /etc/default/console-setup
+    content: |
+      # Consult the console-setup(5) manual page.
+      ACTIVE_CONSOLES="/dev/tty[1-6]"
+      CHARMAP="UTF-8"
+      VIDEOMODE=
+      FONT="Lat15-Terminus18x10.psf.gz"
+      FONTFACE=
+      FONTSIZE=
+      CODESET="Lat15"
+    permissions: '0644'
+    owner: root:root
+
+rpi:
+  enable_usb_gadget: true
+  interfaces:
+    serial: true
+
+apt:
+  conf: |
+    Acquire {
+      Check-Date "false";
+    };

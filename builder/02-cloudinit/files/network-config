@@ -1,16 +1,19 @@
-version: 2
-renderer: NetworkManager
+network:
+  version: 2
+  renderer: NetworkManager
 
-ethernets:
-  eth0:
-    dhcp4: yes
-    optional: true
+  ethernets:
+    eth0:
+      dhcp4: true
+      optional: true
 
-wifis:
-  wlan0:
-    dhcp4: true
-    regulatory-domain: "WPA_COUNTRY"
+  wifis:
+    wlan0:
+      dhcp4: true
+      optional: true
 
-    access-points:
-      "WPA_SSID":
-        password: "WPA_PASSWORD"
+      regulatory-domain: "WPA_COUNTRY"
+
+      access-points:
+        "WPA_SSID":
+          password: "WPA_PASSWORD"

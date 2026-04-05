@@ -54,7 +54,7 @@ function initramfs::main() {
             hardlink -t /usr/share/doc
         fi
 
-        install -m 755 -o systemd-timesync -g systemd-timesync -d /var/lib/systemd/timesync/clock
+        install -m 755 -o systemd-timesync -g systemd-timesync -d /var/lib/systemd/timesync
         install -m 644 -o systemd-timesync -g systemd-timesync /dev/null /var/lib/systemd/timesync/clock
 EOF
 

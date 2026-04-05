@@ -60,6 +60,10 @@ function cloudinit::main() {
         # Copy network config in place
         install -m 700 files/network-config "/build/rootfs/boot/firmware/"
 
+        install -m 600 -D -t \
+            /build/rootfs/lib/netplan/ \
+            files/00-network-manager-all.yaml
+
         if [[ -z "${WPA_PASSWORD_ENCRYPTED}" ]]; then
             log::debug "Encrypting WPA password"
 
